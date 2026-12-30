@@ -17,6 +17,11 @@
   --key: #ffffff;
   --key-note: #ebe7f7;
   --key-note-fg: #4b3f80;
+  /* Mode fenêtre (E7) : pavés ambrés et bandeau, quand ils écrivent dans la calculatrice ou Combinaisons. */
+  --key-window: #ffd98a;
+  --key-window-fg: #4a2c00;
+  --window-banner: #8a4b00;
+  --window-banner-fg: #ffffff;
   --accent: #2f6fde;
   --accent-fg: #ffffff;
   --shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 1px 1px rgb(0 0 0 / 6%);
@@ -61,6 +66,10 @@
     --key: #2a2934;
     --key-note: #312c46;
     --key-note-fg: #cbbfff;
+    --key-window: #5a3d0a;
+    --key-window-fg: #ffe1a6;
+    --window-banner: #f0b44c;
+    --window-banner-fg: #1d1300;
     --accent: #5b8ff0;
     --accent-fg: #0d1426;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
@@ -104,6 +113,10 @@
   --key: #2a2934;
   --key-note: #312c46;
   --key-note-fg: #cbbfff;
+  --key-window: #5a3d0a;
+  --key-window-fg: #ffe1a6;
+  --window-banner: #f0b44c;
+  --window-banner-fg: #1d1300;
   --accent: #5b8ff0;
   --accent-fg: #0d1426;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
@@ -573,10 +586,33 @@ button.secondary {
   color: var(--digit);
 }
 
-.pad-digits.to-panel button {
-  background: var(--key-note);
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+/* Mode fenêtre (E7) : les deux pavés écrivent dans la calculatrice ou Combinaisons. Teinte ambrée,
+   bandeau au-dessus des pavés et grille grisée, pour ne jamais confondre avec le mode grille. */
+.keypad.window-mode {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'left banner banner right' 'left digits notes right';
+}
+
+.pad-banner {
+  grid-area: banner;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--window-banner);
+  color: var(--window-banner-fg);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.keypad.window-mode .pad button {
+  background: var(--key-window);
+  color: var(--key-window-fg);
+}
+
+.board.locked .grid {
+  opacity: 0.55;
+  filter: grayscale(0.7);
 }
 
 .tool.pressed {
@@ -606,6 +642,11 @@ button.secondary {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 64px minmax(0, 1fr) minmax(0, 0.7fr) 76px;
     grid-template-areas: 'left' 'digits' 'notes' 'right';
+  }
+
+  .keypad.window-mode {
+    grid-template-rows: 64px auto minmax(0, 1fr) minmax(0, 0.7fr) 76px;
+    grid-template-areas: 'left' 'banner' 'digits' 'notes' 'right';
   }
 
   .tools {

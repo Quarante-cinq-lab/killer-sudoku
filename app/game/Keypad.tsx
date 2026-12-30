@@ -16,8 +16,11 @@ interface Props {
   canUndo: boolean;
   canRedo: boolean;
   disabled: boolean;
-  /** Le grand pavé écrit dans une fenêtre (Combinaisons ou Calculatrice) : il change de teinte. */
-  digitsToPanel: boolean;
+  /**
+   * Fenêtre qui reçoit les deux pavés (E7), ou null s'ils écrivent dans la grille. Les pavés prennent
+   * alors une teinte dédiée, sous un bandeau au nom de la fenêtre.
+   */
+  panel: 'finder' | 'calculator' | null;
   onUndo: () => void;
   onRedo: () => void;
   onDigit: (digit: number) => void;
@@ -101,9 +104,14 @@ function Tool({
 }
 
 export function Keypad(props: Props) {
-  const { canUndo, canRedo, disabled, onUndo, onRedo, onDigit, onNote, onOptions, open } = props;
+  const { canUndo, canRedo, disabled, onUndo, onRedo, onDigit, onNote, onOptions, open, panel } = props;
   return (
-    <div className="keypad">
+    <div className={panel ? 'keypad window-mode' : 'keypad'}>
+      {panel && (
+        <div className="pad-banner" role="status">
+          {T.padBanner[panel]}
+        </div>
+      )}
       <div className="tools tools-left">
         <Tool icon="undo" label={T.undo} onClick={onUndo} enabled={canUndo && !disabled} />
         <Tool icon="redo" label={T.redo} onClick={onRedo} enabled={canRedo && !disabled} />
@@ -114,10 +122,7 @@ export function Keypad(props: Props) {
           enabled={props.hintEnabled && props.hintsLeft > 0 && !disabled}
         />
       </div>
-      <div
-        className={props.digitsToPanel ? 'pad pad-digits to-panel' : 'pad pad-digits'}
-        aria-label={T.digits}
-      >
+      <div className="pad pad-digits" aria-label={T.digits}>
         {DIGITS.map((d) => (
           <PressButton key={d} disabled={disabled} onPress={() => onDigit(d)}>
             {d}

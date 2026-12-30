@@ -205,11 +205,21 @@ L'écran de jeu reprend la disposition de l'application de référence : la gril
 - L'effacement passe par le menu Options (« Effacer la sélection », « Tout effacer »).
 - Annuler et Rétablir couvrent toutes les actions sur la grille : chiffres, notes, cages virtuelles. L'historique n'a pas de limite et il est conservé dans la sauvegarde.
 
+**Mode fenêtre : pavés dédiés à la calculatrice ou à Combinaisons (évolution E7, 31 décembre 2026)**
+
+Le joueur doit savoir sans hésiter si les pavés écrivent dans la grille ou dans une fenêtre (une cause d'erreurs comptées : il croyait la calculatrice ouverte et ses chiffres s'inscrivaient dans la grille).
+
+1. Tant que la calculatrice ou « Combinaisons » est ouverte, les deux pavés (chiffres et notes) écrivent dans la fenêtre active : la dernière touchée, ou la seule ouverte.
+2. Les deux pavés prennent alors une teinte dédiée, nettement différente du mode grille et de la teinte du pavé des notes. Un bandeau au-dessus des pavés affiche en grand le nom de la fenêtre active (« CALCULATRICE » ou « COMBINAISONS »).
+3. La grille est légèrement grisée et ne réagit à aucune saisie : ni les pavés, ni le clavier physique, ni l'effacement. Annuler et Rétablir sont désactivés (dans la colonne gauche, le menu Options et au clavier physique). Indice et le menu Options restent actifs.
+4. Toucher une case pendant ce temps la sélectionne seulement, prête pour la fermeture de la fenêtre.
+5. Une fenêtre ne se ferme qu'à la demande du joueur (bouton « x » ou icône de l'outil), jamais automatiquement. À la fermeture de la dernière fenêtre, les pavés retrouvent immédiatement leur apparence normale.
+
 ### 7.4 Outils killer
 
 - **Combinaisons de la cage** : retirée le 15 novembre 2026 (second retour d'essai), remplacée par le bouton « ? » sur la grille (voir plus bas). On ne barre plus de combinaison à la main.
-- **Combinaisons** (anciennement « Calculatrice » ; évolution E3) : fenêtre flottante indépendante de la grille, comme dans l'application de référence. Deux champs, « Somme » et « Nombre de cases », se remplissent avec le pavé chiffres, chiffre par chiffre. Une touche « 0 » permet d'écrire les nombres à deux chiffres (1 puis 0 pour 10, 2 puis 5 pour 25). Une touche « C » vide le champ actif. Un toucher sur un champ le rend actif. Le bouton « Lister les combinaisons » affiche toutes les combinaisons possibles, par exemple 25 en 4 cases. En option, on peut ajouter des chiffres obligatoires ou exclus.
-- **Calculatrice** (évolution E3) : une vraie calculatrice, avec sa propre icône. Fenêtre flottante et déplaçable, qui ne masque pas la grille plus que nécessaire. Touches 0, +, −, ×, ÷, = et C (tout effacer) ; les chiffres 1 à 9 se tapent avec le grand pavé, qui change de teinte tant que la calculatrice est ouverte (second retour d'essai du 15 novembre 2026 : inutile de répéter les chiffres déjà présents à l'écran). Elle affiche l'opération en cours et le résultat. Le dernier résultat reste affiché quand on ferme puis rouvre la calculatrice pendant la partie. Ses touches font au moins 60 px de haut, pour être utilisables avec de gros doigts (retours d'essai du 15 novembre 2026).
+- **Combinaisons** (anciennement « Calculatrice » ; évolution E3) : fenêtre flottante indépendante de la grille, comme dans l'application de référence. Deux champs, « Somme » et « Nombre de cases », se remplissent avec l'un ou l'autre des deux pavés, chiffre par chiffre (évolution E7, section 7.3). Une touche « 0 » permet d'écrire les nombres à deux chiffres (1 puis 0 pour 10, 2 puis 5 pour 25). Une touche « C » vide le champ actif. Un toucher sur un champ le rend actif. Le bouton « Lister les combinaisons » affiche toutes les combinaisons possibles, par exemple 25 en 4 cases. En option, on peut ajouter des chiffres obligatoires ou exclus.
+- **Calculatrice** (évolution E3) : une vraie calculatrice, avec sa propre icône. Fenêtre flottante et déplaçable, qui ne masque pas la grille plus que nécessaire. Touches 0, +, −, ×, ÷, = et C (tout effacer) ; les chiffres 1 à 9 se tapent avec l'un ou l'autre des deux pavés, qui changent de teinte tant que la calculatrice est ouverte (second retour d'essai du 15 novembre 2026 : inutile de répéter les chiffres déjà présents à l'écran ; évolution E7, section 7.3). Elle affiche l'opération en cours et le résultat. Le dernier résultat reste affiché quand on ferme puis rouvre la calculatrice pendant la partie. Ses touches font au moins 60 px de haut, pour être utilisables avec de gros doigts (retours d'essai du 15 novembre 2026).
 - Les fenêtres « Combinaisons » et « Calculatrice » ne sont pas des aides : elles restent disponibles même avec le préréglage Puriste.
 
 **Somme et combinaisons rapides (« + » et « ? »)**
@@ -474,6 +484,12 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 | R3 | « + » et « ? » sur la grille ; boutons « Somme » et « Cages virtuelles » retirés (7.4) | Total juste des sommes de cages sélectionnées ; combinaisons justes pour une seule somme |
 | R4 | Calculatrice agrandie (7.4) | Touches d'au moins 60 px de haut |
 | R5 | Calculatrice réduite à + − × ÷ = 0 C, chiffres au grand pavé ; « Combinaisons de la cage » retirée, « ? » aussi sur une seule case, combinaisons impossibles grisées (7.3, 7.4) | Un calcul complet (13 + 9 + 2 =) se fait avec le grand pavé ; « ? » sur une case donne les combinaisons de toute sa cage, grisées selon les chiffres posés |
+
+**Évolutions du 31 décembre 2026** (fiche `docs/evolutions-2026-12-31.md`), à réaliser avant la suite du calibrage, dans cet ordre :
+
+| Évolution | Contenu | Critère de recette |
+| --- | --- | --- |
+| E7 | Mode fenêtre impossible à confondre (7.3) | Pendant que la calculatrice ou « Combinaisons » est ouverte, aucune touche des pavés ne modifie la grille ; l'état (grille ou fenêtre) est identifiable au premier coup d'œil, sans lire de texte en petit |
 
 **Consignes pour Claude Code**
 

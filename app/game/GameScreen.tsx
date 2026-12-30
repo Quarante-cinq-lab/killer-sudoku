@@ -13,6 +13,7 @@ import type { NotesLayout } from '../data/settings';
 import { addHistory, saveGame, updateHistory, type SavedGame } from '../storage';
 import { contradicts, finderLines, conflictCells, quickAction, unitCells, wrongCells } from './aids';
 import { emptyCalc, pressKey, type CalcKey, type CalcState } from './calculator';
+import { padTarget, type DigitTarget } from './input';
 import { virtualConflictCells } from './virtual';
 import { formatTime, now, readClock, startClock, stopClock, stoppedClock, type Clock } from './clock';
 import { AidsDialog, ConfirmDialog, LostDialog, MenuDialog, OptionsDialog, VictoryDialog } from './dialogs';
@@ -67,9 +68,6 @@ interface Confirmation {
   message: string;
   onConfirm: () => void;
 }
-
-/** Où va le pavé chiffres : dans la grille, ou dans le champ d'une fenêtre ouverte. */
-type DigitTarget = 'grid' | 'finder' | 'calculator';
 
 export function GameScreen(props: Props) {
   const { record, initial, onHome, onNext } = props;
@@ -213,42 +211,38 @@ export function GameScreen(props: Props) {
 
   const blocked = paused || isOver(game);
   const aids = game.aids;
-  // Le pavé va à la dernière fenêtre utilisée ; si elle est fermée, à l'autre fenêtre ouverte, sinon à la grille.
-  const digitTarget: DigitTarget =
-    target === 'calculator' && calcOpen
-      ? 'calculator'
-      : finderOpen
-        ? 'finder'
-        : calcOpen
-          ? 'calculator'
-          : 'grid';
+  // Les pavés vont à la dernière fenêtre utilisée ; si elle est fermée, à l'autre fenêtre ouverte, sinon à la grille.
+  const digitTarget = padTarget(target, calcOpen, finderOpen);
+  /** Une fenêtre reçoit les pavés (E7) : la grille ne reçoit plus aucune saisie, Annuler et Rétablir compris. */
+  const gridLocked = !blocked && digitTarget !== 'grid';
 
-  /** Grand pavé : chiffre dans la grille, ou dans le champ de la fenêtre active. */
-  const onDigit = (d: number) => {
+  /**
+   * Pavés : chiffre ou note dans la grille, ou, si une fenêtre est ouverte, chiffre dans la fenêtre active
+   * (les deux pavés y écrivent de la même façon).
+   */
+  const onPad = (d: number, note: boolean) => {
     if (blocked) return;
     if (digitTarget === 'finder') setFinder((c) => typeInFinder(c, d));
     else if (digitTarget === 'calculator') setCalcState((c) => pressKey(c, String(d) as CalcKey));
+    else if (note) update((s) => toggleNote(s, selection, d));
     else update((s) => setDigit(s, record, selection, d, solution));
   };
-  const onNote = (d: number) => !blocked && update((s) => toggleNote(s, selection, d));
 
   // Clavier physique (facultatif) : chiffres, Maj + chiffre pour une note, flèches, effacement.
-  const onDigitRef = useRef(onDigit);
+  const onPadRef = useRef(onPad);
   useEffect(() => {
-    onDigitRef.current = onDigit;
+    onPadRef.current = onPad;
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (blocked || confirmation) return;
       const digit = /^(Digit|Numpad)([1-9])$/.exec(event.code);
       if (digit) {
-        const d = Number(digit[2]);
-        if (event.shiftKey) update((s) => toggleNote(s, selection, d));
-        else onDigitRef.current(d);
+        onPadRef.current(Number(digit[2]), event.shiftKey);
       } else if (event.key === 'Backspace' || event.key === 'Delete') {
-        update((s) => eraseCells(s, selection));
+        if (!gridLocked) update((s) => eraseCells(s, selection));
       } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-        update(event.shiftKey ? redo : undo);
+        if (!gridLocked) update(event.shiftKey ? redo : undo);
       } else if (event.key.startsWith('Arrow')) {
         const from = focus ?? 0;
         const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[
@@ -262,7 +256,7 @@ export function GameScreen(props: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [blocked, confirmation, focus, selection, update]);
+  }, [blocked, confirmation, focus, gridLocked, selection, update]);
 
   /** Vérification (section 9) : marque les chiffres faux et compte la vérification. */
   const runCheck = () => {
@@ -372,7 +366,7 @@ export function GameScreen(props: Props) {
         </div>
       </header>
 
-      <main className="board">
+      <main className={gridLocked ? 'board locked' : 'board'}>
         <Grid
           puzzle={record}
           marks={marks}
@@ -400,14 +394,14 @@ export function GameScreen(props: Props) {
       </main>
 
       <Keypad
-        canUndo={canUndo(game)}
-        canRedo={canRedo(game)}
+        canUndo={canUndo(game) && !gridLocked}
+        canRedo={canRedo(game) && !gridLocked}
         disabled={blocked}
-        digitsToPanel={digitTarget !== 'grid'}
+        panel={digitTarget !== 'grid' && gridLocked ? digitTarget : null}
         onUndo={() => update(undo)}
         onRedo={() => update(redo)}
-        onDigit={onDigit}
-        onNote={onNote}
+        onDigit={(d) => onPad(d, false)}
+        onNote={(d) => onPad(d, true)}
         onOptions={() => setOptionsOpen(true)}
         onHint={onHint}
         hintEnabled={aids.hint}
@@ -469,8 +463,8 @@ export function GameScreen(props: Props) {
         <OptionsDialog
           hasSelection={selection.length > 0}
           showFillNotes={aids.autoNotes}
-          canUndo={canUndo(game)}
-          canRedo={canRedo(game)}
+          canUndo={canUndo(game) && !gridLocked}
+          canRedo={canRedo(game) && !gridLocked}
           onEraseAll={() => {
             setOptionsOpen(false);
             ask(T.eraseAllConfirm, () => update(eraseAll));
