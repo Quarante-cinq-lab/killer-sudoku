@@ -18,6 +18,10 @@ describe('banque livrée', () => {
     expect(banks.find((b) => b.level === 'EXPERT')?.puzzles.length).toBeGreaterThanOrEqual(50);
   });
 
+  it('n’a pas deux grilles sous le même identifiant', () => {
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+  });
+
   it('n’a pas de doublon (à une symétrie près)', () => {
     expect(new Set(all.map(puzzleFingerprint)).size).toBe(all.length);
   });
@@ -30,6 +34,7 @@ describe('banque livrée', () => {
     const rating = ratePuzzle(p);
     expect(rating.solved).toBe(true);
     expect(rating.level).toBe(p.level);
+    expect(rating.long).toBe(p.family === 'long');
     expect(rating.score).toBe(p.score);
     expect(rating.techniques).toEqual(p.techniques);
     expect(rating.entryPoints).toBe(p.entryPoints);

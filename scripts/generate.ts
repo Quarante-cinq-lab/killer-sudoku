@@ -100,7 +100,9 @@ function accept(candidate: Candidate): void {
   if (dryRun) known.add(fingerprint);
   else {
     const bank = bankOf(level);
-    const record = addToBank(bank, candidate.puzzle, candidate.solution, rating, today, known);
+    // Les autres banques comptent aussi : un numéro porté par une grille reclassée n'est jamais réutilisé.
+    const others = [...banks.values()].filter((b) => b !== bank).flatMap((b) => b.puzzles);
+    const record = addToBank(bank, candidate.puzzle, candidate.solution, rating, today, known, others);
     if (!record) return;
     saveBank(bank);
     id = record.id;
