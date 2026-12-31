@@ -12,7 +12,7 @@ import { combinationsFor } from '../../engine/combinations';
 import { cageIndexByCell, CELL_COUNT, PEERS, type Puzzle } from '../../engine/model';
 
 /** Version du format de sauvegarde d'une partie (les anciennes sont converties par migrateGame). */
-export const GAME_FORMAT = 4;
+export const GAME_FORMAT = 5;
 
 /** Nombre d'erreurs qui arrête la partie quand le mode erreurs est actif (section 7.6). */
 export const MAX_ERRORS = 3;
@@ -63,6 +63,9 @@ export interface Aids {
   highlightSameDigits: boolean;
   conflicts: boolean;
   autoCleanNotes: boolean;
+  /** Refus des saisies impossibles (évolution E6, section 7.3) : fixés au début de la partie. */
+  refuseNotes: boolean;
+  refuseDigits: boolean;
   filterCombinations: boolean;
   autoNotes: boolean;
   check: boolean;
@@ -74,11 +77,19 @@ export const DEFAULT_AIDS: Aids = {
   highlightSameDigits: true,
   conflicts: true,
   autoCleanNotes: true,
+  refuseNotes: true,
+  refuseDigits: true,
   filterCombinations: true,
   autoNotes: true,
   check: true,
   hint: true,
 };
+
+/**
+ * Aides réglées entre deux parties seulement, comme le mode erreurs (évolution E6) : elles sont fixées au
+ * début de la partie et n'apparaissent pas dans « Aides de la partie ».
+ */
+export const FIXED_AIDS = ['refuseNotes', 'refuseDigits'] as const satisfies readonly (keyof Aids)[];
 
 /** Préréglage « Puriste » : tout est désactivé sauf le surlignage. */
 export const PURIST_AIDS: Aids = {
@@ -86,6 +97,8 @@ export const PURIST_AIDS: Aids = {
   highlightSameDigits: true,
   conflicts: false,
   autoCleanNotes: false,
+  refuseNotes: false,
+  refuseDigits: false,
   filterCombinations: false,
   autoNotes: false,
   check: false,
@@ -146,7 +159,8 @@ const visibleCages = (cages: readonly VirtualCage[] | undefined): VirtualCage[] 
 /**
  * Convertit une partie sauvegardée par une version précédente de l'application (format 1 : historique
  * limité aux cases, pas d'aides ni de compteurs ; format 2 : pas de mode erreurs ; format 3 : combinaisons
- * barrées et cages virtuelles masquables, deux outils retirés le 15 novembre 2026). Les autres champs
+ * barrées et cages virtuelles masquables, deux outils retirés le 15 novembre 2026 ; format 4 : pas de refus
+ * des saisies impossibles, qui reçoivent leur valeur par défaut, activée). Les autres champs
  * inconnus sont conservés. Une partie commencée avant le mode erreurs le garde désactivé, pour ne pas
  * changer ses règles en cours de route. Une cage virtuelle masquée redevient visible, puisqu'on ne peut
  * plus la réafficher.
@@ -225,10 +239,43 @@ export function seenCells(puzzle: Puzzle, cell: number): number[] {
 }
 
 /**
+ * Saisies impossibles (évolution E6, section 7.3) : parmi les cases visées, celles qui refusent le chiffre
+ * (en note ou en définitif) parce que leur ligne, leur colonne, leur bloc ou leur cage le contient déjà en
+ * définitif, et les cases qui le contiennent (elles clignotent). Rien n'est refusé si l'aide est désactivée,
+ * ni quand la saisie retire le chiffre (second appui, note retirée partout).
+ */
+export function refusals(
+  state: GameState,
+  puzzle: Puzzle,
+  cells: readonly number[],
+  digit: number,
+  kind: 'note' | 'digit',
+): { refused: number[]; blockers: number[] } {
+  const refused: number[] = [];
+  const blockers = new Set<number>();
+  if (!(kind === 'note' ? state.aids.refuseNotes : state.aids.refuseDigits)) return { refused, blockers: [] };
+  const empty = cells.filter((c) => state.values[c] === 0);
+  const targets =
+    kind === 'digit'
+      ? cells.filter((c) => state.values[c] !== digit)
+      : empty.every((c) => state.notes[c].includes(digit))
+        ? []
+        : empty;
+  for (const cell of targets) {
+    const holders = seenCells(puzzle, cell).filter((c) => state.values[c] === digit);
+    if (holders.length === 0) continue;
+    refused.push(cell);
+    for (const c of holders) blockers.add(c);
+  }
+  return { refused, blockers: [...blockers] };
+}
+
+/**
  * Chiffre définitif dans les cases sélectionnées : il remplace leurs notes. Si toutes les cases
  * contiennent déjà ce chiffre, il est retiré (un second appui efface).
  * Avec le nettoyage automatique (section 9), le chiffre posé disparaît des notes des cases qu'il voit,
  * dans la même action (un seul « Annuler » défait le tout).
+ * Un chiffre refusé (E6) laisse la case inchangée et ne compte aucune erreur.
  */
 export function setDigit(
   state: GameState,
@@ -239,6 +286,9 @@ export function setDigit(
 ): GameState {
   if (isOver(state) || cells.length === 0) return state;
   const erase = cells.every((c) => state.values[c] === digit);
+  const refused = new Set(refusals(state, puzzle, cells, digit, 'digit').refused);
+  cells = cells.filter((c) => !refused.has(c));
+  if (cells.length === 0) return state;
   const contents = new Map<number, CellContent>();
   for (const cell of cells) contents.set(cell, { value: erase ? 0 : digit, notes: [] });
   if (!erase && state.aids.autoCleanNotes) {
@@ -282,14 +332,21 @@ export function wrongDigits(
 
 /**
  * Note dans les cases sélectionnées encore vides : si toutes l'ont déjà, elle est retirée partout,
- * sinon elle est ajoutée (à la fin) là où elle manque.
+ * sinon elle est ajoutée (à la fin) là où elle manque, sauf dans les cases qui la refusent (E6).
  */
-export function toggleNote(state: GameState, cells: readonly number[], digit: number): GameState {
+export function toggleNote(
+  state: GameState,
+  puzzle: Puzzle,
+  cells: readonly number[],
+  digit: number,
+): GameState {
   if (isOver(state)) return state;
   const empty = cells.filter((c) => state.values[c] === 0);
   const all = empty.length > 0 && empty.every((c) => state.notes[c].includes(digit));
+  const refused = new Set(refusals(state, puzzle, cells, digit, 'note').refused);
   const contents = new Map<number, CellContent>();
   for (const cell of empty) {
+    if (refused.has(cell)) continue;
     const notes = state.notes[cell];
     contents.set(cell, {
       value: 0,
@@ -413,9 +470,13 @@ export function redo(state: GameState): GameState {
   };
 }
 
-/** Change les aides de la partie (ce n'est pas une action annulable). */
+/**
+ * Change les aides de la partie (ce n'est pas une action annulable). Les aides fixées au début de la partie
+ * (refus des saisies impossibles) ne changent pas.
+ */
 export function setAids(state: GameState, aids: Aids): GameState {
-  return { ...state, aids: { ...aids } };
+  const fixed = Object.fromEntries(FIXED_AIDS.map((key) => [key, state.aids[key]]));
+  return { ...state, aids: { ...aids, ...fixed } };
 }
 
 export function isFull(state: GameState): boolean {

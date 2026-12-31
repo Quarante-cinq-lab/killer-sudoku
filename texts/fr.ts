@@ -69,6 +69,8 @@ export const TEXTS = {
       highlightSameDigits: 'Surlignage des chiffres identiques',
       conflicts: 'Signalement des conflits',
       autoCleanNotes: 'Nettoyage automatique des notes',
+      refuseNotes: 'Refuser une note déjà placée dans la ligne, la colonne, le bloc ou la cage',
+      refuseDigits: 'Refuser un chiffre déjà placé dans la ligne, la colonne, le bloc ou la cage',
       filterCombinations: 'Filtrage des combinaisons',
       autoNotes: 'Notes automatiques',
       check: 'Vérification',

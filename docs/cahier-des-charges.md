@@ -200,10 +200,22 @@ L'écran de jeu reprend la disposition de l'application de référence : la gril
 | Colonne droite | Combinaisons (somme et nombre de cases au choix), Calculatrice, Menu Options (icône crayon) |
 
 - Toutes les touches du clavier réagissent dès que le doigt se pose, sans attendre qu'il se relève, et ne changent pas de taille pendant l'appui (retours d'essai du 15 novembre 2026 : des appuis n'étaient pas pris en compte).
-- Un chiffre définitif remplace les notes de la case.
-- Une note s'applique à toutes les cases sélectionnées.
+- Un chiffre définitif remplace les notes de la case. Avec plusieurs cases sélectionnées, il ne s'inscrit que dans la dernière case touchée, pour ne jamais poser deux fois le même chiffre d'un coup (évolution E6).
+- Une note s'applique à toutes les cases sélectionnées (sauf refus, ci-dessous).
 - L'effacement passe par le menu Options (« Effacer la sélection », « Tout effacer »).
 - Annuler et Rétablir couvrent toutes les actions sur la grille : chiffres, notes, cages virtuelles. L'historique n'a pas de limite et il est conservé dans la sauvegarde.
+
+**Saisies impossibles refusées (évolution E6, 31 décembre 2026)**
+
+Une partie des erreurs comptées venait de la saisie (mauvaise touche, note posée par inattention), pas du raisonnement.
+
+1. **Notes** : une note est refusée dans une case dont la ligne, la colonne, le bloc ou la cage contient déjà ce chiffre en définitif (chiffre faux compris : il faut d'abord l'effacer). Avec une sélection multiple, la note est ajoutée aux seules cases qui l'autorisent. Retirer une note n'est jamais refusé.
+2. **Chiffre définitif** : même règle. Le chiffre est refusé, la case reste inchangée et aucune erreur n'est comptée.
+3. **Retour visuel** : la ou les cases qui contiennent déjà ce chiffre clignotent brièvement (environ 0,5 s). Pas de son, pas de fenêtre.
+4. Le nettoyage automatique des notes (section 9) reste actif par défaut : placer un chiffre le retire immédiatement des notes de la ligne, de la colonne, du bloc et de la cage.
+5. Un chiffre absent de ces unités mais faux par rapport à la solution reste autorisé ; il compte comme une erreur (section 7.6).
+6. Seules les vraies cages comptent, pas les cages virtuelles. L'indice n'est jamais refusé.
+7. Deux aides de la section 9 commandent ces refus. Comme le mode erreurs, elles se règlent dans les Réglages et sont fixées au début de chaque partie : elles n'apparaissent pas dans « Aides de la partie ».
 
 **Mode fenêtre : pavés dédiés à la calculatrice ou à Combinaisons (évolution E7, 31 décembre 2026)**
 
@@ -334,6 +346,8 @@ Toutes les aides peuvent être activées ou désactivées dans les Réglages, et
 | Surlignage ligne, colonne et bloc | Activée | Met en évidence les zones liées à la case sélectionnée |
 | Surlignage des chiffres identiques | Activée | Met en évidence toutes les cases qui contiennent le chiffre sélectionné |
 | Signalement des conflits | Activée | Marque en rouge un doublon (ligne, colonne, bloc, cage) ou une somme de cage impossible |
+| Refuser une note déjà placée dans la ligne, la colonne, le bloc ou la cage | Activée | Évolution E6 (section 7.3) ; réglée entre deux parties seulement |
+| Refuser un chiffre déjà placé dans la ligne, la colonne, le bloc ou la cage | Activée | Évolution E6 (section 7.3) ; réglée entre deux parties seulement |
 | Nettoyage automatique des notes | Activée | Retire une note devenue impossible après la saisie d'un chiffre dans la même ligne, colonne, bloc ou cage |
 | Filtrage des combinaisons | Activée | Grisé des combinaisons incompatibles avec les chiffres déjà posés |
 | Notes automatiques | Activée | Commande « Remplir toutes les notes » du menu Options (section 7.4) ; la masquer si l'aide est désactivée |
@@ -490,6 +504,7 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 | Évolution | Contenu | Critère de recette |
 | --- | --- | --- |
 | E7 | Mode fenêtre impossible à confondre (7.3) | Pendant que la calculatrice ou « Combinaisons » est ouverte, aucune touche des pavés ne modifie la grille ; l'état (grille ou fenêtre) est identifiable au premier coup d'œil, sans lire de texte en petit |
+| E6 | Saisies impossibles refusées (7.3, 9) | Une note 5 est refusée dans toute case dont la ligne, la colonne, le bloc ou la cage contient un 5 définitif, et la case du 5 clignote ; un chiffre en double est refusé sans erreur comptée ; un chiffre autorisé mais faux est accepté, en rouge, et compté ; tests sur les quatre unités et la sélection multiple |
 
 **Consignes pour Claude Code**
 

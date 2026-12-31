@@ -185,25 +185,30 @@ export function AidsContent({
   onChange,
   purist,
   defaults,
+  hidden = [],
 }: {
   aids: Aids;
   onChange: (aids: Aids) => void;
   purist: Aids;
   defaults: Aids;
+  /** Aides non affichées (en partie : celles qui sont fixées au début de la partie). */
+  hidden?: readonly (keyof Aids)[];
 }) {
   return (
     <div className="aids-list">
-      {(Object.keys(T.aids) as (keyof Aids)[]).map((key) => (
-        <label key={key} className="aid-row">
-          <span>{T.aids[key]}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={aids[key]}
-            onChange={(e) => onChange({ ...aids, [key]: e.target.checked })}
-          />
-        </label>
-      ))}
+      {(Object.keys(T.aids) as (keyof Aids)[])
+        .filter((key) => !hidden.includes(key))
+        .map((key) => (
+          <label key={key} className="aid-row">
+            <span>{T.aids[key]}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={aids[key]}
+              onChange={(e) => onChange({ ...aids, [key]: e.target.checked })}
+            />
+          </label>
+        ))}
       <div className="modal-actions">
         <button type="button" onClick={() => onChange(purist)}>
           {T.purist}

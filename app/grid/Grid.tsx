@@ -23,6 +23,11 @@ export interface GridMarks {
   conflicts: ReadonlySet<number>;
   /** Chiffres faux trouvés par la vérification. */
   wrong: ReadonlySet<number>;
+  /**
+   * Cases qui contiennent déjà le chiffre d'une saisie refusée (E6) : elles clignotent brièvement. La clé
+   * change à chaque refus, pour relancer le clignotement.
+   */
+  flash: { cells: readonly number[]; key: number } | null;
   virtualCages: readonly { id: number; sum: number; cells: readonly number[] }[];
 }
 
@@ -286,6 +291,9 @@ export function Grid({
           <CellRects cells={selection} className="selected-fill" prefix="s" />
           <CellRects cells={marks.conflicts} className="conflict-fill" prefix="x" />
           <CellRects cells={marks.wrong} className="wrong-fill" prefix="w" />
+          {marks.flash && (
+            <CellRects cells={marks.flash.cells} className="refused-flash" prefix={`f${marks.flash.key}-`} />
+          )}
         </>
       )}
       <Frame puzzle={puzzle} />

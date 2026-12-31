@@ -7,6 +7,7 @@ import {
   canUndo,
   candidates,
   checkVictory,
+  DEFAULT_AIDS,
   eraseAll,
   eraseCells,
   fillAllNotes,
@@ -25,8 +26,8 @@ const fresh = () => newGame(record.id);
 
 describe('saisie', () => {
   it('un chiffre définitif remplace les notes de la case', () => {
-    let s = toggleNote(fresh(), [0], 3);
-    s = toggleNote(s, [0], 5);
+    let s = toggleNote(fresh(), record, [0], 3);
+    s = toggleNote(s, record, [0], 5);
     s = setDigit(s, record, [0], 7);
     expect(s.values[0]).toBe(7);
     expect(s.notes[0]).toEqual([]);
@@ -41,28 +42,28 @@ describe('saisie', () => {
 
   it('les notes gardent leur ordre de saisie', () => {
     let s = fresh();
-    for (const d of [8, 2, 5]) s = toggleNote(s, [10], d);
+    for (const d of [8, 2, 5]) s = toggleNote(s, record, [10], d);
     expect(s.notes[10]).toEqual([8, 2, 5]);
   });
 
   it('une note s’ajoute là où elle manque, ou se retire si toutes les cases l’ont', () => {
-    let s = toggleNote(fresh(), [0], 6);
-    s = toggleNote(s, [0, 1], 6);
+    let s = toggleNote(fresh(), record, [0], 6);
+    s = toggleNote(s, record, [0, 1], 6);
     expect([s.notes[0], s.notes[1]]).toEqual([[6], [6]]);
-    s = toggleNote(s, [0, 1], 6);
+    s = toggleNote(s, record, [0, 1], 6);
     expect([s.notes[0], s.notes[1]]).toEqual([[], []]);
   });
 
   it('une note ne touche pas une case qui a un chiffre définitif', () => {
     let s = setDigit(fresh(), record, [0], 2);
-    s = toggleNote(s, [0, 1], 9);
+    s = toggleNote(s, record, [0, 1], 9);
     expect(s.notes[0]).toEqual([]);
     expect(s.notes[1]).toEqual([9]);
   });
 
   it('efface la sélection ou toute la grille', () => {
     let s = setDigit(fresh(), record, [0], 1);
-    s = toggleNote(s, [5], 3);
+    s = toggleNote(s, record, [5], 3);
     expect(eraseCells(s, [0]).values[0]).toBe(0);
     const cleared = eraseAll(s);
     expect(cleared.values.every((v) => v === 0)).toBe(true);
@@ -79,7 +80,7 @@ describe('annuler et rétablir', () => {
   it('annule et rétablit chaque action, dans l’ordre', () => {
     const s0 = fresh();
     const s1 = setDigit(s0, record, [0], 5);
-    const s2 = toggleNote(s1, [1, 2], 3);
+    const s2 = toggleNote(s1, record, [1, 2], 3);
     const back1 = undo(s2);
     expect(back1.values).toEqual(s1.values);
     expect(back1.notes).toEqual(s1.notes);
@@ -120,7 +121,8 @@ describe('notes automatiques et victoire', () => {
   });
 
   it('détecte la victoire seulement si la grille est juste, puis fige la partie', () => {
-    let s = fresh();
+    // Sans le refus des chiffres en double (E6), pour pouvoir remplir la grille avec un chiffre faux.
+    let s = newGame(record.id, { ...DEFAULT_AIDS, refuseDigits: false });
     for (let cell = 0; cell < 80; cell++) s = setDigit(s, record, [cell], solution[cell]);
     const wrong = setDigit(s, record, [80], (solution[80] % 9) + 1);
     expect(isFull(wrong)).toBe(true);

@@ -51,7 +51,7 @@ describe('vérification immédiate', () => {
   });
 
   it('les notes ne sont jamais vérifiées', () => {
-    const s = toggleNote(fresh(), [1], wrong(1));
+    const s = toggleNote(fresh(), record, [1], wrong(1));
     expect(s.errors).toBe(0);
   });
 
@@ -81,7 +81,7 @@ describe('limite de 3 erreurs', () => {
     expect(s.lost).toBe(true);
     expect(isOver(s)).toBe(true);
     expect(put(s, [4], solution[4])).toBe(s);
-    expect(toggleNote(s, [4], 1)).toBe(s);
+    expect(toggleNote(s, record, [4], 1)).toBe(s);
     expect(canUndo(s)).toBe(false);
     expect(canRedo(s)).toBe(false);
   });
@@ -98,7 +98,7 @@ describe('limite de 3 erreurs', () => {
 describe('recommencer la grille', () => {
   it('une nouvelle partie repart de zéro : chiffres, notes, cages virtuelles, erreurs', () => {
     let s = put(fresh(), [1], wrong(1));
-    s = toggleNote(s, [2], 4);
+    s = toggleNote(s, record, [2], 4);
     s = { ...s, virtualCages: [{ id: 1, sum: 9, cells: [3, 4] }] }; // cage d'une partie ancienne
     const restarted = newGame(s.puzzleId, s.aids, true);
     expect(restarted.values.every((v) => v === 0)).toBe(true);
@@ -176,8 +176,8 @@ describe('indice : chiffre de la case sélectionnée (retours du 15 novembre 202
   });
 
   it('annuler un chiffre faux fait revenir les notes de la case et des voisines ; l’erreur reste', () => {
-    let s = toggleNote(fresh(), [0], wrong(0));
-    s = toggleNote(s, [1, 9], wrong(0));
+    let s = toggleNote(fresh(), record, [0], wrong(0));
+    s = toggleNote(s, record, [1, 9], wrong(0));
     const notes = s.notes.map((n) => [...n]);
     s = undo(put(s, [0], wrong(0)));
     expect(s.notes).toEqual(notes);

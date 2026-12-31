@@ -8,7 +8,7 @@ import { TEXTS } from '../../texts/fr';
 import type { Feeling, HistoryEntry } from '../data/history';
 import { formatTime } from './clock';
 import { AidsContent } from './panels';
-import { DEFAULT_AIDS, MAX_ERRORS, PURIST_AIDS, type Aids } from './state';
+import { DEFAULT_AIDS, FIXED_AIDS, MAX_ERRORS, PURIST_AIDS, type Aids } from './state';
 
 const T = TEXTS.game;
 
@@ -108,7 +108,13 @@ export function AidsDialog(props: { aids: Aids; onChange: (aids: Aids) => void; 
   return (
     <Modal onClose={props.onClose}>
       <h2>{T.aidsTitle}</h2>
-      <AidsContent aids={props.aids} onChange={props.onChange} purist={PURIST_AIDS} defaults={DEFAULT_AIDS} />
+      <AidsContent
+        aids={props.aids}
+        onChange={props.onChange}
+        purist={PURIST_AIDS}
+        defaults={DEFAULT_AIDS}
+        hidden={FIXED_AIDS}
+      />
       <div className="modal-actions">
         <button type="button" className="secondary" onClick={props.onClose}>
           {T.close}

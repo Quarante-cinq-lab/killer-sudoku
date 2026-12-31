@@ -45,6 +45,7 @@ import {
   undo,
   MAX_HINTS,
   revealCell,
+  refusals,
   type GameState,
 } from './state';
 
@@ -93,6 +94,8 @@ export function GameScreen(props: Props) {
   /** Ligne d'historique de la partie gagnée (pour y ajouter le ressenti). */
   const [finished, setFinished] = useState<HistoryEntry | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** Saisie refusée (E6) : cases qui contiennent déjà le chiffre, à faire clignoter. */
+  const [flash, setFlash] = useState<GridMarks['flash']>(null);
   // Le chronomètre vit dans une « ref » (il change sans redessiner l'écran) ; `elapsed` est sa valeur
   // affichée, rafraîchie chaque seconde.
   const clock = useRef<Clock>(stoppedClock(initial.elapsedMs));
@@ -209,6 +212,13 @@ export function GameScreen(props: Props) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // Le clignotement d'une saisie refusée dure environ 0,5 s.
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 500);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+
   const blocked = paused || isOver(game);
   const aids = game.aids;
   // Les pavés vont à la dernière fenêtre utilisée ; si elle est fermée, à l'autre fenêtre ouverte, sinon à la grille.
@@ -217,15 +227,21 @@ export function GameScreen(props: Props) {
   const gridLocked = !blocked && digitTarget !== 'grid';
 
   /**
-   * Pavés : chiffre ou note dans la grille, ou, si une fenêtre est ouverte, chiffre dans la fenêtre active
-   * (les deux pavés y écrivent de la même façon).
+   * Pavés : note dans toutes les cases sélectionnées, chiffre dans la dernière case touchée seulement (E6),
+   * ou, si une fenêtre est ouverte, chiffre dans la fenêtre active (les deux pavés y écrivent de la même façon).
+   * Une saisie refusée fait clignoter les cases qui contiennent déjà le chiffre.
    */
   const onPad = (d: number, note: boolean) => {
     if (blocked) return;
     if (digitTarget === 'finder') setFinder((c) => typeInFinder(c, d));
     else if (digitTarget === 'calculator') setCalcState((c) => pressKey(c, String(d) as CalcKey));
-    else if (note) update((s) => toggleNote(s, selection, d));
-    else update((s) => setDigit(s, record, selection, d, solution));
+    else {
+      const cells = note ? selection : focus === null ? [] : [focus];
+      const { blockers } = refusals(gameRef.current, record, cells, d, note ? 'note' : 'digit');
+      if (blockers.length > 0) setFlash({ cells: blockers, key: Date.now() });
+      if (note) update((s) => toggleNote(s, record, cells, d));
+      else update((s) => setDigit(s, record, cells, d, solution));
+    }
   };
 
   // Clavier physique (facultatif) : chiffres, Maj + chiffre pour une note, flèches, effacement.
@@ -322,9 +338,10 @@ export function GameScreen(props: Props) {
         : aids.check
           ? new Set([...checked].filter(([c, v]) => game.values[c] === v).map(([c]) => c))
           : EMPTY,
+      flash,
       virtualCages: game.virtualCages,
     };
-  }, [aids, checked, focus, game.errorMode, game.values, game.virtualCages, record, solution]);
+  }, [aids, checked, flash, focus, game.errorMode, game.values, game.virtualCages, record, solution]);
 
   const ask = (message: string, onConfirm: () => void) => setConfirmation({ message, onConfirm });
   const title = T.title(TEXTS.levels[record.level], record.number);

@@ -14,6 +14,7 @@ import {
 import {
   GAME_FORMAT,
   DEFAULT_AIDS,
+  FIXED_AIDS,
   migrateGame,
   newGame,
   PURIST_AIDS,
@@ -32,7 +33,7 @@ const empty = (): number[] => new Array<number>(81).fill(0);
 
 describe('nettoyage automatique des notes', () => {
   it('retire le chiffre posé des notes des cases qu’il voit, dans la même action', () => {
-    let s = toggleNote(fresh(), [1, 9, 80], 5);
+    let s = toggleNote(fresh(), record, [1, 9, 80], 5);
     s = setDigit(s, record, [0], 5);
     expect(s.notes[1]).toEqual([]); // même ligne
     expect(s.notes[9]).toEqual([]); // même colonne
@@ -44,7 +45,7 @@ describe('nettoyage automatique des notes', () => {
   });
 
   it('ne fait rien si l’aide est désactivée', () => {
-    let s = setAids(toggleNote(fresh(), [1], 5), { ...DEFAULT_AIDS, autoCleanNotes: false });
+    let s = setAids(toggleNote(fresh(), record, [1], 5), { ...DEFAULT_AIDS, autoCleanNotes: false });
     s = setDigit(s, record, [0], 5);
     expect(s.notes[1]).toEqual([5]);
   });
@@ -204,8 +205,11 @@ describe('aides de la partie', () => {
     expect(on.sort()).toEqual(['highlightSameDigits', 'highlightUnits']);
   });
 
-  it('chaque aide s’active et se désactive', () => {
-    for (const key of Object.keys(DEFAULT_AIDS) as (keyof typeof DEFAULT_AIDS)[]) {
+  it('chaque aide s’active et se désactive en cours de partie, sauf celles fixées au début (E6)', () => {
+    const adjustable = (Object.keys(DEFAULT_AIDS) as (keyof typeof DEFAULT_AIDS)[]).filter(
+      (key) => !(FIXED_AIDS as readonly string[]).includes(key),
+    );
+    for (const key of adjustable) {
       const off = setAids(fresh(), { ...DEFAULT_AIDS, [key]: false });
       expect(off.aids[key]).toBe(false);
       expect(setAids(off, DEFAULT_AIDS).aids[key]).toBe(true);

@@ -416,6 +416,19 @@ button.secondary {
   fill: var(--conflict-fill);
 }
 
+/* Saisie refusée (E6) : la case qui contient déjà le chiffre clignote deux fois, en 0,5 s environ. */
+.refused-flash {
+  fill: var(--selected-border);
+  opacity: 0;
+  animation: refused-flash 250ms ease-in-out 2;
+}
+
+@keyframes refused-flash {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 .digit.error {
   fill: var(--error);
 }
