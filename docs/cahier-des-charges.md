@@ -112,6 +112,7 @@ En plus de la condition sur les techniques, chaque niveau a un intervalle de sco
 - Pondérations, seuils et paramètres de cages sont regroupés dans un seul fichier, `engine/difficulty.config.json`, modifiable sans toucher au code.
 - Après chaque grille terminée, l'application propose trois boutons : « Trop facile », « Bon niveau », « Trop dur ». Elle enregistre le choix avec le temps réalisé.
 - Un script `npm run calibrate` lit un export de la sauvegarde. Il compare les temps réels aux temps cibles et propose de nouveaux seuils, à appliquer lors de la génération suivante de la banque.
+  - *Note du 31 décembre 2026* : cette commande n'existe pas encore. Le script `scripts/c3-report.ts` (rapport C3 du calibrage) lit déjà un export et mesure chaque grille jouée ; il pourra devenir `npm run calibrate`. Ce qu'il produit contient des temps de jeu et des ressentis : il l'écrit dans `rapports-locaux/`, dossier exclu du dépôt.
 
 ## 6. Génération et banque de grilles
 

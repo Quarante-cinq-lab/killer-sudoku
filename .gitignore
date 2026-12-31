@@ -18,3 +18,5 @@ Thumbs.db
 sauvegardes/
 *.sauvegarde.json
 killer-sudoku-sauvegarde*.json
+# Rapports de calibrage produits à partir d'une sauvegarde (temps de jeu, ressentis) : jamais sur GitHub
+rapports-locaux/
