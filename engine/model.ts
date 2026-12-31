@@ -70,6 +70,10 @@ export interface PuzzleRecord extends Puzzle {
   score: number;
   techniques: Record<string, number>;
   entryPoints: number;
+  /** Famille « Long » d'ULTIME (section 5.2) ; absent pour une grille Classique. */
+  family?: 'long';
+  /** Niveau d'origine d'une grille reclassée : son identifiant et son numéro restent ceux de ce niveau. */
+  originLevel?: Level;
   /** 81 chiffres, de la case en haut à gauche à celle en bas à droite. */
   solution: string;
   engineVersion: string;
@@ -269,6 +273,16 @@ export function parsePuzzleRecord(data: unknown): PuzzleRecord {
     engineVersion: str('engineVersion'),
     createdAt: str('createdAt'),
   };
+  if (o.family !== undefined) {
+    if (o.family !== 'long')
+      throw new Error(`Grille ${record.id} : famille inconnue « ${String(o.family)} ».`);
+    record.family = 'long';
+  }
+  if (o.originLevel !== undefined) {
+    if (!(LEVELS as readonly unknown[]).includes(o.originLevel))
+      throw new Error(`Grille ${record.id} : niveau d'origine inconnu « ${String(o.originLevel)} ».`);
+    record.originLevel = o.originLevel as Level;
+  }
   const issues = validatePuzzle(record);
   if (issues.length > 0) throw new Error(`Grille ${record.id} mal formée : ${issues[0].message}`);
   if (!isSolutionOf(record, parseSolution(record.solution))) {

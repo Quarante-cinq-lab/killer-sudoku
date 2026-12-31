@@ -76,3 +76,60 @@ describe('banque de grilles', () => {
     expect(() => parseBank(badId)).toThrow(/incohérent/);
   });
 });
+
+describe('grilles de la famille « Long » (section 6.3)', () => {
+  /** Grille HARD n° 2 reclassée en EXPERT, comme une grille EXPERT passée en ULTIME Long. */
+  const moved = () => {
+    const bank = fill(3);
+    const [record] = bank.puzzles.splice(1, 1);
+    const reclassified = {
+      ...record,
+      level: 'EXPERT' as const,
+      family: 'long' as const,
+      originLevel: 'HARD' as const,
+    };
+    return { bank, reclassified };
+  };
+
+  it('une grille reclassée garde l’identifiant et le numéro de son niveau d’origine', () => {
+    const { reclassified } = moved();
+    const other = { version: 1, level: 'EXPERT', puzzles: [reclassified] };
+    const read = parseBank(JSON.parse(JSON.stringify(other)));
+    expect(read.puzzles[0]).toMatchObject({
+      id: 'HRD-0002',
+      level: 'EXPERT',
+      family: 'long',
+      originLevel: 'HARD',
+    });
+  });
+
+  it('un numéro porté par une grille reclassée n’est jamais réutilisé', () => {
+    const { bank, reclassified } = moved();
+    bank.puzzles.splice(1, 1); // la grille n° 3 est supprimée : le plus grand numéro restant est le 2, ailleurs
+    expect(nextNumber(bank)).toBe(2);
+    expect(nextNumber(bank, [reclassified])).toBe(3);
+    // Dans la banque où elle est arrivée, son numéro ne compte pas.
+    expect(nextNumber({ version: 1, level: 'EXPERT', puzzles: [reclassified] })).toBe(1);
+  });
+
+  it('enregistre la famille d’une nouvelle grille Long', () => {
+    const bank = emptyBank('ULTIME');
+    const f = unique[0];
+    const record = addToBank(
+      bank,
+      { cages: f.cages },
+      parseSolution(f.solution),
+      { ...rating, long: true },
+      '2026-12-31',
+    );
+    expect(record).toMatchObject({ id: 'ULT-0001', level: 'ULTIME', family: 'long' });
+    expect(fill(1).puzzles[0].family).toBeUndefined();
+  });
+
+  it('refuse une famille ou un niveau d’origine inconnus', () => {
+    const { reclassified } = moved();
+    const bank = (record: object) => ({ version: 1, level: 'EXPERT', puzzles: [record] });
+    expect(() => parseBank(bank({ ...reclassified, family: 'courte' }))).toThrow(/famille inconnue/);
+    expect(() => parseBank(bank({ ...reclassified, originLevel: 'FACILE' }))).toThrow(/origine inconnu/);
+  });
+});

@@ -76,7 +76,8 @@ export function hardenPuzzle(
     if (!r.solved || conditionLevel(r, config) > targetIndex || !harder(r, rating)) continue;
     puzzle = candidate;
     rating = r;
-    if (r.level === target) return { puzzle, rating, steps: step };
+    // Une grille de la famille « Long » n'est pas le niveau visé : on le vise par ses techniques.
+    if (r.level === target && !r.long) return { puzzle, rating, steps: step };
   }
   return null;
 }

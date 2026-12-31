@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTY_CONFIG, parseDifficultyConfig, type DifficultyConfig } from '../difficulty';
-import { TECHNIQUE_IDS, type Group } from '../logic/types';
-import { cageStats, classify, ratePuzzle, type CageStats, type Summary } from '../rating';
+import { TECHNIQUE_IDS, type Group, type Step, type TechniqueId } from '../logic/types';
+import { cageStats, classify, ratePuzzle, summarize, type CageStats, type Summary } from '../rating';
 import rawConfig from '../difficulty.config.json';
 import data from './fixtures/killer-fixtures.json';
 
@@ -14,6 +14,7 @@ function summary(groups: Partial<Record<Group, number>>, techniques: Record<stri
     techniques,
     groups: { A: 0, B: 0, C: 0, D: 0, ...groups },
     hardestPoints: 10,
+    wide45: 0,
   };
 }
 
@@ -98,6 +99,81 @@ describe('classement par niveau', () => {
       'goulot_isole',
     );
     expect(classify(summary({ B: 2 }), expertCages, config).level).toBe('EXPERT');
+  });
+});
+
+describe('famille « Long » (règle C2, section 5.2)', () => {
+  const step = (technique: TechniqueId, region?: Step['region']): Step => ({
+    technique,
+    placements: [],
+    eliminations: [],
+    cells: [],
+    digits: 0,
+    units: [],
+    cages: [],
+    ...(region ? { region } : {}),
+  });
+
+  it('compte les étapes B de règle des 45 sur plusieurs lignes ou plusieurs colonnes', () => {
+    const steps = [
+      step('innies_outies_multi', { kind: 'rows', from: 1, to: 3 }), // compte
+      step('innies_outies_multi', { kind: 'cols', from: 4, to: 5 }), // compte
+      step('innies_outies_multi', { kind: 'rows', from: 2, to: 2 }), // une seule ligne
+      step('innies_outies_multi', { kind: 'box', from: 4, to: 4 }), // un bloc
+      step('rule45_single', { kind: 'rows', from: 0, to: 2 }), // groupe A
+      step('cage_splitting'), // pas de zone
+    ];
+    expect(summarize(steps, true).wide45).toBe(2);
+  });
+
+  it('une grille EXPERT qui atteint le seuil passe en ULTIME, famille Long', () => {
+    expect(classify({ ...summary({ B: 6 }), wide45: 4 }, expertCages)).toEqual({
+      level: 'ULTIME',
+      long: true,
+      rejection: null,
+    });
+  });
+
+  it('juste en dessous du seuil, la grille reste EXPERT', () => {
+    expect(classify({ ...summary({ B: 6 }), wide45: 3 }, expertCages)).toEqual({
+      level: 'EXPERT',
+      long: false,
+      rejection: null,
+    });
+  });
+
+  it('le seuil se règle dans la configuration', () => {
+    const config = withConfig((c) => (c.longFamily.minWide45Steps = 3));
+    expect(classify({ ...summary({ B: 6 }), wide45: 3 }, expertCages, config).long).toBe(true);
+  });
+
+  it('il faut d’abord remplir toutes les conditions d’EXPERT', () => {
+    const tooHigh = { ...summary({ B: 6 }), wide45: 8, score: 700 };
+    expect(classify(tooHigh, expertCages).rejection).toBe('score_hors_limites');
+    const tooManyUnique = { ...expertCages, uniqueCombo: 7 };
+    expect(classify({ ...summary({ B: 6 }), wide45: 8 }, tooManyUnique).rejection).toBe(
+      'cages_non_conformes',
+    );
+  });
+
+  it('ne touche pas aux autres niveaux', () => {
+    const fewUnique = { ...expertCages, uniqueCombo: 1 };
+    const config = withConfig((c) => {
+      for (const level of Object.values(c.levels)) level.score = [null, null];
+      c.bottleneck.enabled = false;
+    });
+    expect(classify({ ...summary({ B: 6, C: 2 }), wide45: 9 }, fewUnique, config)).toEqual({
+      level: 'DIABOLIQUE',
+      long: false,
+      rejection: null,
+    });
+    expect(classify({ ...summary({ D: 3 }), wide45: 9 }, fewUnique, config).long).toBe(false);
+  });
+
+  it('refuse une règle mal écrite dans la configuration', () => {
+    const bad = structuredClone(rawConfig) as unknown as Record<string, unknown>;
+    bad.longFamily = { from: 'EXPERT', to: 'ULTIME' };
+    expect(() => parseDifficultyConfig(bad)).toThrow(/longFamily/);
   });
 });
 

@@ -34,9 +34,16 @@ export function emptyBank(level: Level): Bank {
   return { version: 1, level, puzzles: [] };
 }
 
-/** Numéro à donner à la prochaine grille : on ne réutilise jamais un numéro, même supprimé ensuite. */
-export function nextNumber(bank: Bank): number {
-  return bank.puzzles.reduce((max, p) => Math.max(max, p.number), 0) + 1;
+/**
+ * Numéro à donner à la prochaine grille : on ne réutilise jamais un numéro, même supprimé ensuite ou porté
+ * par une grille passée à un autre niveau (`others` : les grilles des autres banques).
+ */
+export function nextNumber(bank: Bank, others: readonly PuzzleRecord[] = []): number {
+  return (
+    [...bank.puzzles, ...others]
+      .filter((p) => (p.originLevel ?? p.level) === bank.level)
+      .reduce((max, p) => Math.max(max, p.number), 0) + 1
+  );
 }
 
 /** Lit et vérifie un fichier de banque : format, niveau, identifiants et numéros uniques. */
@@ -51,7 +58,7 @@ export function parseBank(data: unknown): Bank {
   const ids = new Set<string>();
   for (const p of puzzles) {
     if (p.level !== level) throw new Error(`Banque ${level} : la grille ${p.id} est de niveau ${p.level}.`);
-    if (p.id !== puzzleId(level, p.number))
+    if (p.id !== puzzleId(p.originLevel ?? level, p.number))
       throw new Error(`Banque ${level} : identifiant ${p.id} incohérent avec le numéro ${p.number}.`);
     if (ids.has(p.id)) throw new Error(`Banque ${level} : identifiant ${p.id} en double.`);
     ids.add(p.id);
@@ -65,12 +72,13 @@ export function makeRecord(
   number: number,
   puzzle: Puzzle,
   solution: readonly number[],
-  rating: Pick<Rating, 'score' | 'techniques' | 'entryPoints'>,
+  rating: Pick<Rating, 'score' | 'techniques' | 'entryPoints'> & { long?: boolean },
   createdAt: string,
 ): PuzzleRecord {
   return {
     id: puzzleId(level, number),
     level,
+    ...(rating.long ? { family: 'long' as const } : {}),
     number,
     score: rating.score,
     techniques: rating.techniques,
@@ -90,13 +98,14 @@ export function addToBank(
   bank: Bank,
   puzzle: Puzzle,
   solution: readonly number[],
-  rating: Pick<Rating, 'score' | 'techniques' | 'entryPoints'>,
+  rating: Pick<Rating, 'score' | 'techniques' | 'entryPoints'> & { long?: boolean },
   createdAt: string,
   known: Set<string> = new Set(bank.puzzles.map(puzzleFingerprint)),
+  others: readonly PuzzleRecord[] = [],
 ): PuzzleRecord | null {
   const fingerprint = puzzleFingerprint(puzzle);
   if (known.has(fingerprint)) return null;
-  const record = makeRecord(bank.level, nextNumber(bank), puzzle, solution, rating, createdAt);
+  const record = makeRecord(bank.level, nextNumber(bank, others), puzzle, solution, rating, createdAt);
   bank.puzzles.push(record);
   known.add(fingerprint);
   return record;

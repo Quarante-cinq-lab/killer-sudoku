@@ -30,6 +30,8 @@ export interface DifficultyConfig {
   techniques: { id: TechniqueId; group: Group; points: number }[];
   rule45MaxCells: number;
   bottleneck: { enabled: boolean };
+  /** Famille « Long » (règle C2, section 5.2) : une grille du niveau `from` au long parcours passe au niveau `to`. */
+  longFamily: { from: Level; to: Level; minWide45Steps: number };
   levels: Record<Level, LevelConfig>;
   generation: Record<Level, GenerationProfile>;
 }
@@ -116,11 +118,21 @@ export function parseDifficultyConfig(raw: unknown): DifficultyConfig {
     } else generation[level] = { cageSizes, maxRepairs };
   }
   const bottleneck = o.bottleneck as { enabled?: unknown } | undefined;
+  const long = o.longFamily as { from?: unknown; to?: unknown; minWide45Steps?: unknown } | undefined;
+  if (
+    !long ||
+    !LEVELS.includes(long.from as Level) ||
+    !LEVELS.includes(long.to as Level) ||
+    typeof long.minWide45Steps !== 'number' ||
+    long.minWide45Steps < 1
+  )
+    fail('longFamily doit être { "from": niveau, "to": niveau, "minWide45Steps": nombre }.');
   return {
     version: typeof o.version === 'number' ? o.version : 1,
     techniques,
     rule45MaxCells: typeof o.rule45MaxCells === 'number' ? o.rule45MaxCells : 5,
     bottleneck: { enabled: bottleneck?.enabled === true },
+    longFamily: { from: long.from as Level, to: long.to as Level, minWide45Steps: long.minWide45Steps },
     levels,
     generation,
   };

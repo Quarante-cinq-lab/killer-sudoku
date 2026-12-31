@@ -260,6 +260,7 @@ describe('niveau atteint par les techniques', () => {
     techniques,
     groups: { A: 0, B: 0, C: 0, D: 0, ...groups },
     hardestPoints: 0,
+    wide45: 0,
   });
 
   it('donne le plus haut niveau dont les conditions sont remplies', () => {

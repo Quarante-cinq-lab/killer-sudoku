@@ -13,6 +13,7 @@
     "On retient le niveau le plus élevé dont les conditions sont remplies.",
     "generation.<NIVEAU>.cageSizes : poids de chaque taille de cage visée lors du découpage (\"3\": 4 = 4 fois plus souvent qu’une taille de poids 1).",
     "generation.<NIVEAU>.maxRepairs : nombre maximal de retouches locales pour rendre la solution unique avant d’abandonner la grille.",
+    "longFamily : famille « Long » (règle C2 du calibrage, section 5.2). Une grille classée « from » (toutes ses conditions remplies) qui compte au moins minWide45Steps étapes du groupe B de règle des 45 sur plusieurs lignes ou plusieurs colonnes à la fois passe au niveau « to », famille Long.",
     "generation.<NIVEAU>.harden : recherche ciblée. On part d'une grille du niveau « from », puis on retouche ses cages au plus « steps » fois, en gardant seulement les retouches qui la rendent plus difficile sans dépasser le niveau visé."
   ],
   "techniques": {
@@ -156,6 +157,11 @@
   "rule45MaxCells": 5,
   "bottleneck": {
     "enabled": true
+  },
+  "longFamily": {
+    "from": "EXPERT",
+    "to": "ULTIME",
+    "minWide45Steps": 4
   },
   "levels": {
     "HARD": {

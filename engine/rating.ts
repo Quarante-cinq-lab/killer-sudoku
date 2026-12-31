@@ -29,6 +29,8 @@ export interface Summary {
   groups: Record<Group, number>;
   /** Points de l'étape la plus difficile. */
   hardestPoints: number;
+  /** Étapes du groupe B de règle des 45 sur plusieurs lignes ou plusieurs colonnes à la fois (section 5.2). */
+  wide45: number;
 }
 
 export interface Rating extends Summary {
@@ -36,6 +38,8 @@ export interface Rating extends Summary {
   entryPoints: number;
   cages: CageStats;
   level: Level | null;
+  /** Vrai pour une grille de la famille « Long » (section 5.2). */
+  long: boolean;
   rejection: RejectionCode | null;
   steps: Step[];
 }
@@ -61,6 +65,7 @@ export function summarize(
   const groups = Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Group, number>;
   let score = 0;
   let hardestPoints = 0;
+  let wide45 = 0;
   for (const step of steps) {
     const t = info.get(step.technique);
     if (!t) continue;
@@ -68,8 +73,10 @@ export function summarize(
     groups[t.group]++;
     score += t.points;
     hardestPoints = Math.max(hardestPoints, t.points);
+    const r = step.region;
+    if (t.group === 'B' && r && r.kind !== 'box' && r.to > r.from) wide45++;
   }
-  return { solved, score, techniques, groups, hardestPoints };
+  return { solved, score, techniques, groups, hardestPoints, wide45 };
 }
 
 const inRange = (value: number, [min, max]: Range): boolean =>
@@ -96,34 +103,40 @@ export function conditionLevel(summary: Summary, config: DifficultyConfig = DIFF
 /**
  * Classe une grille : on retient le niveau le plus élevé dont les conditions sur les techniques sont
  * remplies, puis on vérifie son intervalle de score, la forme des cages et l'absence de goulot isolé.
+ * Enfin, une grille au long parcours de règle des 45 change de niveau (famille « Long », section 5.2).
  */
 export function classify(
   summary: Summary,
   cages: CageStats,
   config: DifficultyConfig = DIFFICULTY_CONFIG,
-): { level: Level | null; rejection: RejectionCode | null } {
-  if (!summary.solved) return { level: null, rejection: 'non_resolue' };
+): { level: Level | null; long: boolean; rejection: RejectionCode | null } {
+  const reject = (rejection: RejectionCode) => ({ level: null, long: false, rejection });
+  if (!summary.solved) return reject('non_resolue');
   const index = conditionLevel(summary, config);
-  if (index < 0) return { level: null, rejection: 'entre_deux_niveaux' };
+  if (index < 0) return reject('entre_deux_niveaux');
   const level = LEVELS[index];
   const lc = config.levels[level];
 
-  if (!inRange(summary.score, lc.score)) return { level: null, rejection: 'score_hors_limites' };
+  if (!inRange(summary.score, lc.score)) return reject('score_hors_limites');
   const shapeOk =
     cages.minSize >= lc.cages.minSize &&
     cages.maxSize <= lc.cages.maxSize &&
     cages.singleCell <= lc.cages.maxSingleCell &&
     (lc.cages.maxUniqueCombo === null || cages.uniqueCombo <= lc.cages.maxUniqueCombo);
-  if (!shapeOk) return { level: null, rejection: 'cages_non_conformes' };
+  if (!shapeOk) return reject('cages_non_conformes');
 
   // Pas de goulot isolé : sans son étape la plus dure, la grille doit rester plus dure que le niveau inférieur.
   if (config.bottleneck.enabled && index > 0) {
     const lowerMin = config.levels[LEVELS[index - 1]].score[0];
     if (lowerMin !== null && summary.score - summary.hardestPoints < lowerMin) {
-      return { level: null, rejection: 'goulot_isole' };
+      return reject('goulot_isole');
     }
   }
-  return { level, rejection: null };
+  const long = config.longFamily;
+  if (level === long.from && summary.wide45 >= long.minWide45Steps) {
+    return { level: long.to, long: true, rejection: null };
+  }
+  return { level, long: false, rejection: null };
 }
 
 /** Note une grille : résolution logique complète, score, techniques, points d'entrée et niveau. */
@@ -134,8 +147,8 @@ export function ratePuzzle(puzzle: Puzzle, config: DifficultyConfig = DIFFICULTY
   const result = solveLogically(ctx, config);
   const summary = summarize(result.steps, result.solved, config);
   const cages = cageStats(puzzle);
-  const { level, rejection } = result.contradiction
-    ? { level: null, rejection: 'contradiction' as const }
+  const { level, long, rejection } = result.contradiction
+    ? { level: null, long: false, rejection: 'contradiction' as const }
     : classify(summary, cages, config);
   return {
     ...summary,
@@ -143,6 +156,7 @@ export function ratePuzzle(puzzle: Puzzle, config: DifficultyConfig = DIFFICULTY
     entryPoints: entryPoints(ctx, config),
     cages,
     level,
+    long,
     rejection,
     steps: result.steps,
   };
