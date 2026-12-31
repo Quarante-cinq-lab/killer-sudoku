@@ -452,6 +452,7 @@ L'application ne collecte aucune donnée. Le principal risque est donc ailleurs 
 - Ne jamais mettre dans le dépôt : nom réel, adresse e-mail personnelle, photos, captures d'écran de l'iPad, chemins de fichiers locaux contenant un nom (par exemple `C:\Users\...`), mots de passe, clés ou jetons d'accès.
 - Un fichier `.gitignore` exclut dès le départ les fichiers locaux, les sauvegardes exportées, les fichiers `.env` et les dossiers d'environnement.
 - Avant chaque commit, Claude Code relit les fichiers modifiés et signale toute information personnelle ou secrète.
+- Un contrôle automatique bloque les commits et les envois qui contiennent une information personnelle, et GitHub le refait après l'envoi (fiche `docs/fiche-controle-confidentialite.md`). La liste des termes privés n'est jamais dans le dépôt.
 
 **Identité Git anonyme**
 

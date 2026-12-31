@@ -242,3 +242,7 @@ fermée (balayer vers le haut dans le sélecteur d'applications). Les parties sa
 - Pas d'indexation par les moteurs de recherche (`noindex` et `robots.txt`).
 - Les commits sont signés d'un pseudonyme et de l'adresse « noreply » de GitHub (section 12.1 du cahier des
   charges).
+- Un contrôle automatique bloque tout commit ou envoi qui contient une information personnelle
+  (`docs/fiche-controle-confidentialite.md`). À faire une fois par ordinateur : lancer `npm install`, puis créer
+  à la racine le fichier `termes-prives.local`, un terme par ligne (nom, adresse, employeur…). Git l'ignore.
+  Sur GitHub, la même liste va dans **Settings → Secrets and variables → Actions**, sous le nom `TERMES_PRIVES`.
