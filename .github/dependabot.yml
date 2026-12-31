@@ -10,6 +10,11 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    # TypeScript 7 n'est pas encore accepté par typescript-eslint (qui exige < 6.1). À retirer quand une
+    # version de typescript-eslint l'acceptera (cahier des charges, section 14).
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=7.0.0']
     groups:
       bibliotheques-npm:
         applies-to: version-updates

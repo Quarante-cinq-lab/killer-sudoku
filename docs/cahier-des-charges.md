@@ -477,6 +477,7 @@ L'application ne collecte aucune donnée. Le principal risque est donc ailleurs 
 - Le moins de bibliothèques externes possible, chacune justifiée.
 - Fichier `package-lock.json` versionné ; `npm audit` lancé à chaque étape, sans vulnérabilité haute ou critique tolérée.
 - Alertes Dependabot activées sur le dépôt.
+- *Point du 31 décembre 2026* : TypeScript 7 est ignoré par Dependabot (`.github/dependabot.yml`), car typescript-eslint ne l'accepte pas encore. Deux alertes modérées sur minimatch restent ouvertes, avec trois alertes modérées de `npm audit` sur glob : elles viennent de l'outil PWA (vite-plugin-pwa → workbox-build → glob 11.1.0 → minimatch 10). Seuls des outils de construction sont concernés, rien de ce qui est installé sur l'iPad. On ne force pas minimatch 11 : le correctif automatique de npm ramènerait vite-plugin-pwa à une version 1, avec des changements incompatibles.
 
 **Compte GitHub (à la charge de l'utilisateur)**
 
@@ -545,6 +546,8 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 - [x] Rôle des icônes « bloc-notes » et « crayon » : précisé et intégré en section 7.
 - [ ] Valider ou ajuster les pondérations et les seuils de la section 5 après le calibrage (étape 8).
 - [ ] Revérifier le seuil de la famille « Long » (section 5.2) après 10 grilles « Long » terminées.
+- [ ] Revérifier les alertes minimatch (et glob) quand l'outil PWA (vite-plugin-pwa ou workbox-build) acceptera minimatch 11 (section 12.1).
+- [ ] Retirer l'exclusion de TypeScript 7 dans `.github/dependabot.yml` quand typescript-eslint l'acceptera (section 12.1).
 - [x] Fixer la taille de la banque ULTIME d'après le temps de génération mesuré à l'étape 3 : 30 grilles, produites en environ 6 minutes.
 - [x] Confirmer le fonctionnement du mode Somme (E4) et la refonte des cages virtuelles (E5) avant leur développement : confirmés le 12 novembre 2026 (interrupteur « cages | cases », règle « cases qui se voient deux à deux »).
 - [ ] Choisir le nom de l'application et son icône.
