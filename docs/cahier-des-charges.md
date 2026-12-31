@@ -100,6 +100,15 @@ Une grille que le solveur logique ne résout pas entièrement est rejetée, mêm
 
 En plus de la condition sur les techniques, chaque niveau a un intervalle de score (somme des points de toutes les étapes) à respecter.
 
+**Famille « Long » d'ULTIME (règle C2 du calibrage, validée le 31 décembre 2026, voir `docs/calibrage/proposition-c2-2026-12.md`)**
+
+- Une grille qui remplit toutes les conditions d'EXPERT (techniques, score, forme des cages, goulot isolé) et dont la résolution compte au moins 4 étapes de règle des 45 portant sur plusieurs lignes ou sur plusieurs colonnes à la fois est classée ULTIME, famille « Long ».
+  - Étape comptée : une étape du groupe B issue de la règle des 45 dont la zone couvre au moins deux lignes ou au moins deux colonnes. Une zone d'un seul bloc, d'une seule ligne ou d'une seule colonne ne compte pas.
+  - Le seuil (4) est dans `engine/difficulty.config.json`. Les conditions de techniques, de score et de forme d'ULTIME ne s'appliquent pas à ces grilles.
+- Les autres grilles ULTIME forment la famille « Classique », dont les conditions ne changent pas.
+- Les 73 grilles EXPERT reclassées gardent leur identifiant (EXP-n) et s'affichent « Ultime (ex-Expert #n) ». Une grille « Long » générée ensuite reçoit un identifiant ULT-n et s'affiche « Ultime Long #n ».
+- **À revérifier** : le seuil, après 10 grilles « Long » terminées (le script de calibrage les compte à partir d'un export de sauvegarde).
+
 ### 5.3 Critères complémentaires
 
 - **Pas de goulot isolé** : une grille est rejetée si elle est triviale sauf une seule étape difficile. Règle de départ : le score obtenu sans l'étape la plus difficile doit rester au-dessus du score minimal du niveau inférieur.
@@ -135,7 +144,7 @@ Les grilles sont produites à l'avance sur ordinateur par un script. Elles sont 
 | EXPERT | 300 |
 | DIABOLIQUE | 200 |
 | EXTRÊME | 100 |
-| ULTIME | 30 (à confirmer selon le temps de génération réel) |
+| ULTIME | 30 (à confirmer selon le temps de génération réel) ; au moins 60 Classique et 73 Long après le calibrage de décembre 2026 |
 
 Les grilles très difficiles sont rares quand on génère au hasard. Le script doit donc pouvoir tourner longtemps, sur plusieurs cœurs en parallèle, et reprendre là où il s'était arrêté.
 
@@ -155,6 +164,12 @@ Les grilles très difficiles sont rares quand on génère au hasard. Le script d
   "createdAt": "2026-11-11"
 }
 ```
+
+Champs facultatifs (règle C2, section 5.2) :
+- `"family": "long"` pour une grille de la famille « Long » d'ULTIME (absent pour une grille Classique) ;
+- `"originLevel": "EXPERT"` pour une grille reclassée : son identifiant et son numéro restent ceux de son niveau d'origine.
+
+Les grilles « Long » sont rangées dans un fichier à part, `data/bank-ultime-long.json`. Un numéro n'est jamais réutilisé, même par une grille qui a changé de niveau : une nouvelle grille EXPERT ne reprendra pas le numéro d'une grille reclassée.
 
 Les cases sont numérotées de 0 à 80, ligne par ligne. L'identifiant d'une grille livrée avec l'application ne change jamais. Seule exception, pour une grille importée : voir la section 6.4.
 
@@ -318,11 +333,13 @@ Aucune grille ne disparaît jamais de la bibliothèque : toute grille peut être
 - Cinq tuiles « Nouvelle grille », une par niveau, affichent le nombre de grilles encore jamais jouées.
 - Des accès mènent à la Bibliothèque, aux Statistiques et aux Réglages.
 - « Nouvelle grille » tire au hasard une grille jamais jouée du niveau. S'il n'en reste plus, l'application le signale et propose la grille terminée la plus anciennement jouée.
+- Tuile ULTIME (règle C2) : elle ouvre un choix « Classique », « Long » ou « Mélange », avec le nombre de grilles jamais jouées de chaque famille. Le dernier choix est présélectionné et reste modifiable. « Mélange » tire d'abord la famille à pile ou face, puis une grille de cette famille ; si une famille n'a plus de grille jamais jouée, l'autre est prise. « Grille suivante », à la fin d'une partie ULTIME, reprend le dernier choix.
 
 ### 8.2 Bibliothèque
 
 - Les grilles sont regroupées par niveau. Chacune est affichée avec une miniature, son numéro et son statut : jamais jouée, en cours (avec le temps écoulé), terminée (avec le meilleur temps), perdue (dernière tentative arrêtée à 3 erreurs), favorite.
-- Filtres : niveau, statut, favoris.
+- Filtres : niveau, statut, favoris. Quand le filtre de niveau est ULTIME, un filtre de famille apparaît : Toutes, Classique, Long.
+- Titre d'une grille : « Niveau #numéro » ; « Ultime Long #n » pour une grille Long générée en ULTIME ; « Ultime (ex-Expert #n) » pour une grille reclassée.
 - Tris : numéro, meilleur temps, date de dernière partie, score de difficulté.
 - Actions sur une grille : Jouer ou Reprendre, Recommencer à zéro, Ajouter aux favoris ou les retirer, consulter l'historique des parties de la grille.
 - Plusieurs parties peuvent être en cours en même temps, sur des grilles différentes.
@@ -372,6 +389,7 @@ Tout est enregistré automatiquement, à chaque action, dans IndexedDB. On retro
 - **État sauvegardé pour chaque partie** : chiffres, notes et leur ordre de saisie, cages virtuelles, historique d'annulation, temps écoulé.
 - **État sauvegardé (complément E1)** : compteur d'erreurs, mode erreurs de la partie, partie perdue ou non.
 - **Historique par grille** : une ligne par partie, avec la date de début, la date de fin, la durée, le résultat (terminée, abandonnée, perdue), le nombre d'indices, de vérifications et d'erreurs, et le ressenti.
+- **Niveau d'une partie** : celui de la grille au début de la partie. Une partie commencée en EXPERT sur une grille reclassée ensuite en ULTIME reste comptée en EXPERT. Les statistiques ne séparent pas les familles d'ULTIME.
 - **Statistiques par niveau** : grilles terminées, temps moyen et médian, meilleur temps, pourcentage de parties sans indice, série en cours de parties sans indice, nombre de parties perdues, nombre moyen d'erreurs par partie terminée.
 - **Évolution** : un graphique du temps moyen par niveau, mois par mois.
 - **Export et import** : un fichier JSON complet, qui contient la progression, l'historique et les réglages. La banque de grilles n'y figure pas, puisqu'elle est fournie avec l'application.
@@ -507,6 +525,14 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 | E7 | Mode fenêtre impossible à confondre (7.3) | Pendant que la calculatrice ou « Combinaisons » est ouverte, aucune touche des pavés ne modifie la grille ; l'état (grille ou fenêtre) est identifiable au premier coup d'œil, sans lire de texte en petit |
 | E6 | Saisies impossibles refusées (7.3, 9) | Une note 5 est refusée dans toute case dont la ligne, la colonne, le bloc ou la cage contient un 5 définitif, et la case du 5 clignote ; un chiffre en double est refusé sans erreur comptée ; un chiffre autorisé mais faux est accepté, en rouge, et compté ; tests sur les quatre unités et la sélection multiple |
 
+**Calibrage du 31 décembre 2026** (fiche `docs/fiche-calibrage-2026-12.md`) :
+
+| Point | Contenu | Critère de recette |
+| --- | --- | --- |
+| C3 | Rapport sur les grilles mal classées (`docs/calibrage/rapport-c3-2026-12.md`) | Livré avant toute modification des poids ; poids inchangés |
+| C2 | Famille « Long » d'ULTIME (5.2, 6.3, 8.1, 8.2) | Les 73 grilles reclassées sont listées et gardent leur identifiant ; une partie en cours sur l'une d'elles se rouvre intacte ; choix Classique / Long / Mélange à l'accueil, filtre de famille dans la bibliothèque |
+| C1 | Au moins 30 nouvelles grilles ULTIME Classique, conditions inchangées | Stock ULTIME Classique d'au moins 30 grilles jamais jouées |
+
 **Consignes pour Claude Code**
 
 - Lire tout le document avant de commencer, puis proposer un découpage détaillé de l'étape en cours avant de coder.
@@ -518,6 +544,7 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 
 - [x] Rôle des icônes « bloc-notes » et « crayon » : précisé et intégré en section 7.
 - [ ] Valider ou ajuster les pondérations et les seuils de la section 5 après le calibrage (étape 8).
+- [ ] Revérifier le seuil de la famille « Long » (section 5.2) après 10 grilles « Long » terminées.
 - [x] Fixer la taille de la banque ULTIME d'après le temps de génération mesuré à l'étape 3 : 30 grilles, produites en environ 6 minutes.
 - [x] Confirmer le fonctionnement du mode Somme (E4) et la refonte des cages virtuelles (E5) avant leur développement : confirmés le 12 novembre 2026 (interrupteur « cages | cases », règle « cases qui se voient deux à deux »).
 - [ ] Choisir le nom de l'application et son icône.
