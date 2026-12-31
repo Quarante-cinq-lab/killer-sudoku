@@ -21,7 +21,8 @@
     "solve": "tsx scripts/solve.ts",
     "trace": "tsx scripts/trace.ts",
     "generate": "tsx scripts/generate.ts",
-    "icons": "tsx scripts/make-icons.ts"
+    "icons": "tsx scripts/make-icons.ts",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

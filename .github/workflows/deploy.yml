@@ -1,5 +1,5 @@
 # Vérifications à chaque pull request, et publication sur GitHub Pages à chaque envoi sur main :
-# types, lint, tests, audit des dépendances, construction, puis mise en ligne (sur main seulement).
+# confidentialité, types, lint, tests, audit des dépendances, construction, puis mise en ligne (sur main seulement).
 name: Publication
 
 on:
@@ -25,11 +25,20 @@ jobs:
       pages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tout l'historique, pour le contrôle de confidentialité
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Contrôle de confidentialité
+        run: node --import tsx scripts/privacy-check.ts history "$REVISION"
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+          TERMES_PRIVES: ${{ secrets.TERMES_PRIVES }}
+          # Dependabot n'a pas accès à la valeur secrète : motifs généraux seulement.
+          SANS_LISTE: ${{ github.actor == 'dependabot[bot]' }}
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

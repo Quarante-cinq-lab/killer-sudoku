@@ -28,6 +28,8 @@ Ensuite seulement : étapes 5, 6, puis banque complète, niveaux supérieurs et 
 - Applique la section 12.1 du cahier des charges sans exception.
 - Avant le premier commit : affiche la configuration Git (nom et e-mail) et attends que l'utilisateur confirme un pseudonyme et l'adresse « noreply » de GitHub.
 - Avant chaque commit : vérifie qu'aucun fichier ne contient de nom réel, d'e-mail personnel, de chemin local nominatif, de capture d'écran, de mot de passe ou de clé. Signale tout doute au lieu de commiter.
+- Un contrôle automatique complète cette relecture (`docs/fiche-controle-confidentialite.md`). Ne le contourne jamais (`--no-verify`, `core.hooksPath`, `SANS_LISTE`). S'il bloque, corrige le contenu ou demande à l'utilisateur.
+- N'affiche et ne recopie jamais le contenu de `termes-prives.local`.
 - Ne pousse jamais rien vers GitHub sans l'accord explicite de l'utilisateur.
 
 ## Conventions techniques
