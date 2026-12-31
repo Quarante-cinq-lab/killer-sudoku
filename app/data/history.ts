@@ -2,6 +2,7 @@
  * Historique des parties, statut des grilles, statistiques et tri de la bibliothèque (sections 8 et 10).
  * Fonctions pures : elles travaillent sur des listes déjà chargées depuis la base.
  */
+import { familyOf, type Family } from './families';
 import type { Level, PuzzleRecord } from '../../engine/model';
 
 /** Ressenti donné en fin de partie (section 5.4). */
@@ -133,6 +134,8 @@ export type LibrarySort = 'numero' | 'meilleur_temps' | 'derniere_partie' | 'sco
 
 export interface LibraryFilter {
   level: Level | null;
+  /** Famille d'ULTIME (section 8.2) ; null = toutes. */
+  family: Family | null;
   status: PuzzleStatus | null;
   favoritesOnly: boolean;
 }
@@ -142,11 +145,15 @@ export function filterAndSort(items: readonly LibraryItem[], filter: LibraryFilt
   const kept = items.filter(
     (i) =>
       (filter.level === null || i.record.level === filter.level) &&
+      (filter.family === null || familyOf(i.record) === filter.family) &&
       (filter.status === null || i.status === filter.status) &&
       (!filter.favoritesOnly || i.favorite),
   );
   const byNumber = (a: LibraryItem, b: LibraryItem): number =>
-    a.record.level === b.record.level ? a.record.number - b.record.number : a.record.id.localeCompare(b.record.id);
+    // Une grille reclassée (« ex-Expert ») a sa propre numérotation : elle n'est pas mêlée aux autres.
+    a.record.level === b.record.level && a.record.originLevel === b.record.originLevel
+      ? a.record.number - b.record.number
+      : a.record.id.localeCompare(b.record.id);
   const compare: Record<LibrarySort, (a: LibraryItem, b: LibraryItem) => number> = {
     numero: byNumber,
     meilleur_temps: (a, b) => (a.bestMs ?? Infinity) - (b.bestMs ?? Infinity) || byNumber(a, b),

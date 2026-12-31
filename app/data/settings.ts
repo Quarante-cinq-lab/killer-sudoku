@@ -1,4 +1,5 @@
 /** Réglages de l'application (section 8.3). */
+import { FAMILY_CHOICES, type FamilyChoice } from './families';
 import { DEFAULT_AIDS, type Aids } from '../game/state';
 
 export type NotesLayout = 'inline' | 'grid';
@@ -31,6 +32,8 @@ export interface Settings {
   theme: Theme;
   cageColor: CageColor;
   highlightColor: HighlightColor;
+  /** Dernier choix de famille à l'ouverture d'ULTIME, présélectionné la fois suivante (section 8.1). */
+  familyChoice: FamilyChoice;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   cageColor: 'mauve',
   highlightColor: 'vert',
+  familyChoice: 'melange',
 };
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
@@ -66,5 +70,6 @@ export function parseSettings(raw: unknown): Settings {
       Object.keys(HIGHLIGHT_COLORS) as HighlightColor[],
       DEFAULT_SETTINGS.highlightColor,
     ),
+    familyChoice: oneOf(o.familyChoice, FAMILY_CHOICES, DEFAULT_SETTINGS.familyChoice),
   };
 }

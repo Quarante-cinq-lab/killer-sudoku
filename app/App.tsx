@@ -4,7 +4,7 @@
  * relues à chaque retour à l'accueil ou à la bibliothèque.
  */
 import { useEffect, useState } from 'react';
-import { LEVELS, type Level } from '../engine/model';
+import { LEVELS, type Level, type PuzzleRecord } from '../engine/model';
 import { ENGINE_VERSION } from '../engine/version';
 import { TEXTS } from '../texts/fr';
 import { BANKS, findPuzzle, readExtraBank, registerExtraPuzzles } from './bank';
@@ -19,7 +19,9 @@ import {
   type HistoryEntry,
   type LibraryItem,
 } from './data/history';
+import { familyOf, familyPool, hasFamilies, puzzleTitle, type FamilyChoice } from './data/families';
 import { DEFAULT_SETTINGS, type Settings } from './data/settings';
+import { FamilyDialog } from './FamilyDialog';
 import { formatTime } from './game/clock';
 import { GameScreen } from './game/GameScreen';
 import { newGame } from './game/state';
@@ -61,6 +63,19 @@ const nextScreenKey = (): number => ++screenCounter;
 
 const pickRandom = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
+/** Grilles jamais jouées et au total, pour chaque choix de famille. */
+function familyCounts(records: readonly PuzzleRecord[], started: ReadonlySet<string>) {
+  const count = (list: readonly PuzzleRecord[]) => ({
+    unplayed: list.filter((p) => !started.has(p.id)).length,
+    total: list.length,
+  });
+  return {
+    classique: count(records.filter((p) => familyOf(p) === 'classique')),
+    long: count(records.filter((p) => familyOf(p) === 'long')),
+    melange: count(records),
+  };
+}
+
 /** Nouvelle partie à zéro, avec les aides par défaut des réglages. */
 function freshGame(puzzleId: string, level: Level, settings: Settings): SavedGame {
   return {
@@ -93,6 +108,8 @@ export function App() {
   const [data, setData] = useState<Data>({ games: [], history: [], favorites: new Set(), currentId: null });
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Niveau dont on choisit la famille (fenêtre ouverte), ou null. */
+  const [familyLevel, setFamilyLevel] = useState<Level | null>(null);
 
   useEffect(() => {
     void requestPersistence();
@@ -131,18 +148,32 @@ export function App() {
     open(game);
   };
 
-  /** Tire une grille jamais jouée du niveau ; sinon, rejoue la grille terminée il y a le plus longtemps. */
-  const newGrid = async (level: Level) => {
+  /**
+   * Tire une grille jamais jouée du niveau ; sinon, rejoue la grille terminée il y a le plus longtemps.
+   * Pour un niveau qui a des familles (ULTIME), le tirage se fait dans la famille choisie (section 8.1).
+   */
+  const newGrid = async (level: Level, choice: FamilyChoice = settings.familyChoice) => {
     const d = await loadData();
     const started = new Set([...d.games.map((g) => g.puzzleId), ...d.history.map((h) => h.puzzleId)]);
-    const unplayed = BANKS[level].filter((p) => !started.has(p.id));
+    const families = hasFamilies(BANKS[level]);
+    const records = families ? familyPool(BANKS[level], choice, started) : BANKS[level];
+    const unplayed = records.filter((p) => !started.has(p.id));
     if (unplayed.length > 0) return startFresh(pickRandom(unplayed).id, level);
-    const items = libraryItems(BANKS[level], d.games, d.history, d.favorites)
+    const items = libraryItems(records, d.games, d.history, d.favorites)
       .filter((i) => i.status !== 'en_cours')
       .sort((a, b) => a.lastPlayed - b.lastPlayed);
     if (items.length === 0) return;
     await startFresh(items[0].record.id, level);
-    setNotice(H.allPlayed(TEXTS.levels[level]));
+    const name =
+      families && choice !== 'melange' ? `${TEXTS.levels[level]} ${H.families[choice]}` : TEXTS.levels[level];
+    setNotice(H.allPlayed(name));
+  };
+
+  /** Fenêtre de choix de la famille : le choix est retenu pour la fois suivante. */
+  const playFamily = (level: Level, choice: FamilyChoice) => {
+    setFamilyLevel(null);
+    if (choice !== settings.familyChoice) changeSettings({ ...settings, familyChoice: choice });
+    void newGrid(level, choice);
   };
 
   /** Bibliothèque : reprendre une partie en cours, sinon en commencer une (grille jamais jouée ou rejouée). */
@@ -291,12 +322,7 @@ export function App() {
       {current && currentRecord && (
         <button type="button" className="resume primary" onClick={() => open(current)}>
           <strong>{H.resume}</strong>
-          <span>
-            {H.resumeDetail(
-              TEXTS.game.title(TEXTS.levels[currentRecord.level], currentRecord.number),
-              formatTime(current.elapsedMs),
-            )}
-          </span>
+          <span>{H.resumeDetail(puzzleTitle(currentRecord), formatTime(current.elapsedMs))}</span>
         </button>
       )}
       <h2>{H.newGrid}</h2>
@@ -310,7 +336,7 @@ export function App() {
               type="button"
               className="level-tile"
               disabled={total === 0}
-              onClick={() => void newGrid(level)}
+              onClick={() => (hasFamilies(BANKS[level]) ? setFamilyLevel(level) : void newGrid(level))}
             >
               <strong>{TEXTS.levels[level]}</strong>
               <span>{total === 0 ? H.unavailable : H.unplayed(unplayed)}</span>
@@ -318,6 +344,15 @@ export function App() {
           );
         })}
       </div>
+      {familyLevel && (
+        <FamilyDialog
+          level={TEXTS.levels[familyLevel]}
+          initial={settings.familyChoice}
+          counts={familyCounts(BANKS[familyLevel], started)}
+          onPlay={(choice) => playFamily(familyLevel, choice)}
+          onCancel={() => setFamilyLevel(null)}
+        />
+      )}
       <div className="home-links">
         <button type="button" onClick={() => goTo('library')}>
           {H.library}

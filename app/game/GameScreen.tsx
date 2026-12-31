@@ -2,6 +2,7 @@
  * Écran de jeu (section 7) : barre supérieure, grille, double clavier, outils killer, aides, menus,
  * pause et victoire. La partie est sauvegardée à chaque action.
  */
+import { puzzleTitle } from '../data/families';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cellAt, colOf, rowOf, type PuzzleRecord } from '../../engine/model';
 import { TEXTS } from '../../texts/fr';
@@ -344,7 +345,7 @@ export function GameScreen(props: Props) {
   }, [aids, checked, flash, focus, game.errorMode, game.values, game.virtualCages, record, solution]);
 
   const ask = (message: string, onConfirm: () => void) => setConfirmation({ message, onConfirm });
-  const title = T.title(TEXTS.levels[record.level], record.number);
+  const title = puzzleTitle(record);
   /** Position de départ des fenêtres : à gauche, ou sur la droite de la grille (sans couvrir le clavier). */
   const panelX = (side: 'left' | 'right') => {
     if (side === 'left') return 16;

@@ -925,6 +925,35 @@ button.secondary {
   color: var(--accent-fg);
 }
 
+/* ---------- Accueil : choix de la famille d'ULTIME ---------- */
+
+.family-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.family-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.family-choices button span {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.family-choices button.chosen {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
 /* ---------- Accueil : accès aux autres écrans ---------- */
 
 .home-links {

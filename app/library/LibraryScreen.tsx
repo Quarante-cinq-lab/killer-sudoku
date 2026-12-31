@@ -14,6 +14,7 @@ import {
   type LibrarySort,
   type PuzzleStatus,
 } from '../data/history';
+import { FAMILIES, hasFamilies, puzzleTitle, type Family } from '../data/families';
 import { formatTime } from '../game/clock';
 import { cageSegments, GRID, segmentsPath } from '../grid/geometry';
 import { Icon } from '../icons';
@@ -53,7 +54,12 @@ function statusText(item: LibraryItem): string {
 }
 
 export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onToggleFavorite }: Props) {
-  const [filter, setFilter] = useState<LibraryFilter>({ level: null, status: null, favoritesOnly: false });
+  const [filter, setFilter] = useState<LibraryFilter>({
+    level: null,
+    family: null,
+    status: null,
+    favoritesOnly: false,
+  });
   const [sort, setSort] = useState<LibrarySort>('numero');
   const [chosen, setChosen] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -61,6 +67,10 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
 
   const shown = filterAndSort(items, filter, sort);
   const levels = LEVELS.filter((level) => items.some((i) => i.record.level === level));
+  // Filtre de famille : seulement quand on regarde un niveau qui a des familles (ULTIME).
+  const showFamilies =
+    filter.level !== null &&
+    hasFamilies(items.filter((i) => i.record.level === filter.level).map((i) => i.record));
   const item = items.find((i) => i.record.id === chosen) ?? null;
   const close = () => {
     setChosen(null);
@@ -84,7 +94,7 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
     >
       <Miniature record={i.record} />
       <span className="library-name">
-        {G.title(TEXTS.levels[i.record.level], i.record.number)}
+        {puzzleTitle(i.record)}
         {i.favorite && <span className="star"> ★</span>}
       </span>
       <span className="library-status">{statusText(i)}</span>
@@ -107,7 +117,7 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
           <button
             type="button"
             className={filter.level === null ? 'chip on' : 'chip'}
-            onClick={() => setFilter({ ...filter, level: null })}
+            onClick={() => setFilter({ ...filter, level: null, family: null })}
           >
             {L.all}
           </button>
@@ -116,7 +126,7 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
               key={level}
               type="button"
               className={filter.level === level ? 'chip on' : 'chip'}
-              onClick={() => setFilter({ ...filter, level })}
+              onClick={() => setFilter({ ...filter, level, family: null })}
             >
               {TEXTS.levels[level]}
             </button>
@@ -146,6 +156,22 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
               ))}
             </select>
           </label>
+          {showFamilies && (
+            <label>
+              {L.familyLabel}
+              <select
+                value={filter.family ?? ''}
+                onChange={(e) => setFilter({ ...filter, family: (e.target.value || null) as Family | null })}
+              >
+                <option value="">{L.allFamilies}</option>
+                {FAMILIES.map((f) => (
+                  <option key={f} value={f}>
+                    {TEXTS.home.families[f]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             {L.sortLabel}
             <select value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
@@ -178,7 +204,7 @@ export function LibraryScreen({ items, history, onBack, onPlay, onRestart, onTog
         <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
           <div className="modal">
             <h2>
-              {G.title(TEXTS.levels[item.record.level], item.record.number)}
+              {puzzleTitle(item.record)}
               {item.favorite && ' ★'}
             </h2>
             <p className="panel-help">

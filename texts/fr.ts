@@ -12,6 +12,16 @@ export const TEXTS = {
     unavailable: 'bientôt',
     allPlayed: (level: string) =>
       `Toutes les grilles ${level} ont été jouées : voici celle que tu as terminée il y a le plus longtemps.`,
+    /** Choix de la famille à l'ouverture d'ULTIME (section 8.1). */
+    familyTitle: (level: string) => `${level} : quelle famille ?`,
+    families: { classique: 'Classique', long: 'Long', melange: 'Mélange' },
+    familyHelp: {
+      classique: 'Techniques très avancées (chaînes, ensembles presque verrouillés).',
+      long: 'Longs raisonnements de règle des 45 sur plusieurs lignes ou colonnes.',
+      melange: 'Une fois sur deux Classique, une fois sur deux Long.',
+    },
+    play: 'Jouer',
+    cancel: 'Annuler',
     loading: 'Chargement…',
     startError: (message: string) =>
       `Les données enregistrées n’ont pas pu être lues (${message}). Ferme complètement l’application, puis rouvre-la.`,
@@ -25,6 +35,9 @@ export const TEXTS = {
 
   game: {
     title: (level: string, number: number) => `${level} #${String(number).padStart(3, '0')}`,
+    titleLong: (level: string, number: number) => `${level} Long #${String(number).padStart(3, '0')}`,
+    titleFrom: (level: string, origin: string, number: number) =>
+      `${level} (ex-${origin} #${String(number).padStart(3, '0')})`,
     home: 'Accueil',
     pause: 'Pause',
     resume: 'Reprendre',
@@ -158,6 +171,8 @@ export const TEXTS = {
     all: 'Tous',
     favoritesOnly: 'Favoris',
     statusLabel: 'Statut',
+    familyLabel: 'Famille',
+    allFamilies: 'Toutes',
     sortLabel: 'Tri',
     status: { jamais: 'Jamais jouée', en_cours: 'En cours', terminee: 'Terminée', perdue: 'Perdue' },
     sorts: {

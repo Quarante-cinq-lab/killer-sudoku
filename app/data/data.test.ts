@@ -64,7 +64,7 @@ describe('bibliothèque', () => {
   });
 
   it('filtre par statut et favoris, trie par meilleur temps ou dernière partie', () => {
-    const none = { level: null, status: null, favoritesOnly: false };
+    const none = { level: null, family: null, status: null, favoritesOnly: false };
     expect(filterAndSort(items, { ...none, status: 'terminee' }, 'numero')).toHaveLength(2);
     expect(filterAndSort(items, { ...none, favoritesOnly: true }, 'numero').map((i) => i.record.id)).toEqual([records[1].id]);
     expect(filterAndSort(items, none, 'meilleur_temps')[0].record.id).toBe(records[0].id);
