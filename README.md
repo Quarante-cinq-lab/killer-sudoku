@@ -5,9 +5,10 @@ Jeu de killer sudoku personnel, hors ligne, installable sur iPad (PWA). Le cahie
 
 **Projet personnel, non destiné à la diffusion. Tous droits réservés.** Voir [LICENSE](LICENSE).
 
-État : **banque complète** (930 grilles, cinq niveaux : 300 HARD, 300 EXPERT, 200 DIABOLIQUE, 100 EXTRÊME, 30
-ULTIME) et toutes les techniques des groupes A à D. L'application est jouable sur l'iPad, installable et hors
-ligne. Reste le calibrage (étape 8), qui demande de jouer une dizaine de grilles par niveau.
+État : **banque complète** (960 grilles, cinq niveaux : 300 HARD, 227 EXPERT, 200 DIABOLIQUE, 100 EXTRÊME, 133
+ULTIME, dont 60 Classique et 73 Long) et toutes les techniques des groupes A à D. L'application est jouable sur
+l'iPad, installable et hors ligne. Le calibrage (étape 8) est en cours : il reste à vérifier, en jouant, les
+grilles EXPERT passées en ULTIME Long.
 
 ## Installer
 
@@ -45,7 +46,7 @@ npm install
    (Paramètres Windows → Réseau et Internet → Wi-Fi → propriétés).
 5. Arrêter le serveur avec `Ctrl + C` dans le terminal.
 
-L'installation sur l'écran d'accueil et le mode hors ligne viendront à l'étape 7 (GitHub Pages).
+Pour l'installation sur l'écran d'accueil et le mode hors ligne, voir « Installer l'application sur l'iPad ».
 
 ## Organisation du dépôt
 
@@ -101,8 +102,8 @@ L'installation sur l'écran d'accueil et le mode hors ligne viendront à l'étap
 - La **notation** (`engine/rating.ts`) additionne les points des étapes et compte les points d'entrée
   (déductions du groupe A possibles au départ). Elle retient le niveau le plus élevé dont les conditions sont
   remplies. Elle vérifie ensuite l'intervalle de score, la forme des cages et l'absence de goulot isolé.
-- Les intervalles de score sont encore vides (`null`) : ils seront fixés à l'étape 3, d'après les scores
-  réellement obtenus.
+- Les intervalles de score de chaque niveau sont dans `engine/difficulty.config.json`, fixés d'après les scores
+  de grilles générées.
 
 ## Le générateur et la banque
 
@@ -133,9 +134,11 @@ d'une grille EXPERT et retouche ses cages pas à pas (`engine/generator/harden.t
 que si la grille reste à solution unique, résolue par déduction, plus difficile, et sans dépasser le niveau
 visé. Réglages : `generation.<NIVEAU>.harden` dans `engine/difficulty.config.json`.
 
-La banque complète (300 HARD, 300 EXPERT, 200 DIABOLIQUE, 100 EXTRÊME, 30 ULTIME) a été produite en un peu plus
+La banque initiale (300 HARD, 300 EXPERT, 200 DIABOLIQUE, 100 EXTRÊME, 30 ULTIME) a été produite en un peu plus
 d'une heure sur 7 cœurs. Les 50 premières grilles HARD et EXPERT viennent des graines 20261111 et 20261112, le
 reste des graines 20261113 à 20261117.
+Le calibrage de décembre 2026 a ensuite ajouté 30 grilles ULTIME Classique et fait passer 73 grilles EXPERT en
+ULTIME Long.
 
 Pour voir le raisonnement d'une grille de la banque : `npm run trace -- data/bank-expert.json 12` (12e grille).
 
