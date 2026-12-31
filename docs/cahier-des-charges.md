@@ -16,13 +16,12 @@ Ce document est destiné à Claude Code, qui doit le suivre étape par étape (v
 
 ## 2. Périmètre
 
-La V1 livre un killer sudoku complet. Le mode Enquête, inspiré du Murdoku, arrive en V2, une fois la V1 stabilisée.
+La V1 livre un killer sudoku complet. Le mode Enquête, inspiré du Murdoku et prévu en V2, est abandonné (trop de contraintes).
 
 | Lot | Contenu |
 | --- | --- |
 | V1 | Moteur de résolution et de notation, générateur et banque de grilles, écran de jeu, outils killer, aides désactivables, bibliothèque rejouable, statistiques, application installée sur l'iPad |
-| V2 | Mode Enquête (section 11) |
-| Hors périmètre | Sudoku classique et autres variantes, multijoueur, synchronisation en ligne, publication sur l'App Store, optimisation pour iPhone |
+| Hors périmètre | Mode Enquête, sudoku classique et autres variantes, multijoueur, synchronisation en ligne, publication sur l'App Store, optimisation pour iPhone |
 
 ## 3. Plateforme et architecture technique
 
@@ -92,11 +91,13 @@ Une grille que le solveur logique ne résout pas entièrement est rejetée, mêm
 
 | Niveau | Condition sur les techniques | Temps cible | Équivalent dans l'application de référence |
 | --- | --- | --- | --- |
-| HARD | Groupe A uniquement, au moins 3 étapes de règle des 45 | 20 à 25 min | HARD (\~25 min) |
+| HARD | Groupe A uniquement, au moins 3 étapes de règle des 45 | 15 à 20 min | HARD (\~25 min) |
 | EXPERT | Au moins 2 étapes du groupe B, aucune du groupe C | \~30 min | EXTRA HARD (\~30 min) |
 | DIABOLIQUE | Au moins 2 étapes du groupe C, aucune du groupe D | \~40 min | IMPOSSIBLE (35 à 40 min) |
 | EXTRÊME | Au moins 1 étape du groupe D, ou au moins 5 du groupe C | 50 à 60 min | BONUS (\~50 min) |
-| ULTIME | Au moins 3 étapes du groupe D, score dans les 10 % les plus élevés du niveau EXTRÊME | 60 à 90 min | Aucun |
+| ULTIME | Au moins 3 étapes du groupe D, score dans les 10 % les plus élevés du niveau EXTRÊME | 50 à 70 min | Aucun |
+
+Les temps cibles de HARD et d'ULTIME ont été révisés le 31 décembre 2026 (règles C4 et C1 du calibrage, `docs/fiche-calibrage-2026-12.md`). Ils étaient de 20 à 25 min et de 60 à 90 min.
 
 En plus de la condition sur les techniques, chaque niveau a un intervalle de score (somme des points de toutes les étapes) à respecter.
 
@@ -395,40 +396,9 @@ Tout est enregistré automatiquement, à chaque action, dans IndexedDB. On retro
 - **Export et import** : un fichier JSON complet, qui contient la progression, l'historique et les réglages. La banque de grilles n'y figure pas, puisqu'elle est fournie avec l'application.
 - **Compatibilité** : le schéma de données est versionné, avec une migration automatique lors des mises à jour de l'application.
 
-## 11. Mode Enquête (V2)
+## 11. Mode Enquête (abandonné)
 
-Le mode Enquête reprend la mécanique du Murdoku (Manuel Garand) : placer des personnages sur un plan selon des indices pour démasquer le meurtrier. Il ne reprend ni son nom, ni ses grilles, ni ses illustrations : tout est généré par l'application.
-
-### 11.1 Règles
-
-1. La grille est carrée, de 6 × 6 à 9 × 9 cases. Elle est découpée en pièces (par exemple cuisine, salon, bureau).
-2. Elle accueille N personnages pour une grille N × N : N − 1 suspects et une victime.
-3. Chaque ligne et chaque colonne contient exactement un personnage.
-4. Certaines cases sont occupées par du mobilier. Les meubles bloquants (étagère, table, plante) ne peuvent pas recevoir de personnage ; les meubles occupables (chaise, lit, canapé) le peuvent.
-5. Chaque suspect a un indice. Types d'indices :
-   - dans telle pièce, ou pas dans telle pièce ;
-   - à côté de tel objet (case adjacente par un côté, dans la même pièce) ;
-   - assis sur tel type de meuble ;
-   - dans telle ligne ou telle colonne ;
-   - dans la même pièce qu'un autre personnage, ou dans une pièce différente ;
-   - seul dans sa pièce ;
-   - un nombre donné de cases au nord, au sud, à l'est ou à l'ouest d'un autre personnage.
-6. Le meurtrier est la seule personne qui se trouve seule dans une pièce avec la victime.
-
-### 11.2 Génération
-
-1. Créer le plan : découpage en pièces et mobilier, à partir de modèles de décor.
-2. Placer aléatoirement les personnages selon les règles 3 et 4, en s'assurant qu'une seule personne partage une pièce avec la victime.
-3. Générer un grand nombre d'indices vrais, puis en retenir un ensemble minimal qui garantit une solution unique (vérification par un solveur).
-4. Noter la difficulté selon la profondeur de déduction nécessaire et la taille de la grille. Trois niveaux sont prévus : Difficile, Expert et Diabolique.
-
-### 11.3 Interface
-
-- Le plan s'affiche avec des pièces colorées et des icônes simples pour le mobilier.
-- Un panneau liste les personnages et leurs indices. Un indice déjà exploité peut être coché.
-- Le joueur pose un personnage sur une case, ou marque une case d'une croix pour l'exclure. Annuler et Rétablir sont disponibles.
-- Une fois tous les personnages placés, le joueur désigne le meurtrier, puis l'application valide la solution.
-- La bibliothèque, l'historique et les statistiques fonctionnent comme pour le killer.
+Ce mode, inspiré du Murdoku, était prévu en V2. Il est abandonné : trop de contraintes. La section garde son numéro pour ne pas décaler les suivantes ; sa description complète reste dans l'historique Git.
 
 ## 12. Exigences non fonctionnelles
 
@@ -486,7 +456,7 @@ L'application ne collecte aucune donnée. Le principal risque est donc ailleurs 
 
 ## 13. Plan de développement et critères de recette
 
-Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n'est terminée que lorsque ses tests passent et que son critère de recette est rempli. Chaque étape fait l'objet d'au moins un commit.
+Claude Code développe l'application en huit étapes, dans l'ordre. Une étape n'est terminée que lorsque ses tests passent et que son critère de recette est rempli. Chaque étape fait l'objet d'au moins un commit.
 
 | Étape | Contenu | Critère de recette |
 | --- | --- | --- |
@@ -498,7 +468,6 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 | 6. Bibliothèque et données | Accueil, bibliothèque, sauvegarde automatique, historique, statistiques, réglages, export et import | Fermer puis rouvrir l'application restitue exactement chaque partie ; une grille terminée se rejoue |
 | 7. PWA et déploiement | Manifeste, icône, service worker, déploiement GitHub Pages, guide d'installation sur l'iPad | Installation depuis Safari ; fonctionnement complet en mode avion |
 | 8. Calibrage | Script de calibrage ; 10 grilles jouées par niveau ; ajustement des seuils ; régénération si besoin | Temps réels dans les fourchettes de la section 5.2, à ± 20 % près |
-| 9. Mode Enquête (V2) | Section 11 | Grilles générées à solution unique ; une enquête complète jouable |
 
 **Évolutions du 12 novembre 2026** (fiche `docs/evolutions-2026-11-12.md`), à réaliser avant le calibrage (étape 8), dans cet ordre. Chaque évolution a ses tests, sa mise à jour du cahier des charges, un commit séparé et une vérification de confidentialité avant l'envoi sur GitHub.
 
@@ -551,10 +520,10 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 - [x] Fixer la taille de la banque ULTIME d'après le temps de génération mesuré à l'étape 3 : 30 grilles, produites en environ 6 minutes.
 - [x] Confirmer le fonctionnement du mode Somme (E4) et la refonte des cages virtuelles (E5) avant leur développement : confirmés le 12 novembre 2026 (interrupteur « cages | cases », règle « cases qui se voient deux à deux »).
 - [ ] Choisir le nom de l'application et son icône.
-- [ ] Créer un compte GitHub (gratuit), nécessaire à l'hébergement sur GitHub Pages, si tu n'en as pas déjà un.
+- [x] Créer un compte GitHub (gratuit), nécessaire à l'hébergement sur GitHub Pages : fait, application publiée.
 - [ ] Décider si la génération de grilles directement sur l'iPad (option V1.1) est utile, une fois la banque en place.
-- [ ] Choisir entre un dépôt public (GitHub Pages gratuit, adresse contenant le pseudonyme GitHub) et un dépôt privé (code caché : GitHub Pro payant, ou hébergeur gratuit comme Cloudflare Pages à vérifier).
-- [ ] Créer le compte GitHub avec un pseudonyme et activer la double authentification avant le premier dépôt de code.
+- [ ] Garder le dépôt public ou le rendre privé. Il est public aujourd'hui (GitHub Pages gratuit, adresse contenant le pseudonyme GitHub) ; en privé, le code est caché (GitHub Pro payant, ou hébergeur gratuit comme Cloudflare Pages à vérifier).
+- [ ] Confirmer que la double authentification du compte GitHub est activée (le compte, sous pseudonyme, est créé).
 
 ## Sources
 
@@ -563,4 +532,3 @@ Claude Code développe l'application en neuf étapes, dans l'ordre. Une étape n
 - [Killer Sudoku + (James Gibbs) – App Store](https://apps.apple.com/us/app/killer-sudoku/id866856408)
 - [SudokuWiki – Killer Sudoku Solver (liste des stratégies)](https://www.sudokuwiki.org/killersudoku.htm)
 - [SudokuWiki – Grading Puzzles](https://www.sudokuwiki.org/Grading_Puzzles)
-- [Murdoku expliqué – allthings.how](https://allthings.how/?p=30434)
